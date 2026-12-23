@@ -1,0 +1,35 @@
+LOL SUPORTE
+Ajuda a escolher campeão, runas e itens pela comp dos dois times. Funciona em todas as rotas: topo, selva, meio, atirador e suporte.
+
+COMO ABRIR
+1. Clique com o botão direito no .zip e escolha "Extrair tudo". Não abra de dentro do .zip.
+2. Na pasta extraída, dê dois cliques em "Abrir LoL Suporte".
+3. Se o Windows avisar que o arquivo veio da internet, confira se foi seu amigo que mandou e só então autorize.
+4. O navegador abre sozinho. Na primeira vez, espere cerca de 1 minuto enquanto ele baixa as estatísticas. A sua rota vem primeiro.
+5. Deixe a janela preta aberta enquanto joga. Para encerrar, feche essa janela.
+
+PARA ABRIR SOZINHO
+Marque "Iniciar com o Windows" no fim da página. Ele passa a rodar sem janela preta e abre a tela quando a seleção de campeões começa. Para desligar, desmarque a caixa. Não mude a pasta de lugar depois; se mudar, desmarque e marque de novo.
+Se o navegador não abrir, entre em http://localhost:4747
+
+COMO USAR
+- Rota: na seleção, ele usa a rota que o cliente informa. Se você trocou com alguém, ou se a fila não informa rota, clique na sua em "Sua rota". Fora da seleção, a rota clicada fica como a sua principal.
+- Com o cliente do LoL aberto, a tela se preenche sozinha na seleção de campeões. Também dá para montar as comps à mão.
+- "Aplicar runas no cliente" cria uma página chamada "Dicas: ..." e não mexe nas suas.
+- "Meus 3 campeões": clique nos retratos para escolher os seus e marque a caixa. Cada rota tem o seu trio.
+- "Diário": mostra suas mortes por jogo depois de cada partida, por rota ou no geral.
+
+ATUALIZAÇÃO
+As estatísticas se atualizam sozinhas a cada patch. O programa em si, não: para uma versão nova, peça o .zip novo e copie a pasta "dados" da versão antiga para manter o diário.
+
+SEUS DADOS
+Seu histórico e suas preferências ficam só no seu PC, na pasta "dados". O programa não pede login nem senha.
+Pela internet, ele só busca estatísticas e imagens de campeões (OP.GG, Riot Data Dragon e CommunityDragon).
+
+BOM SABER
+- As taxas de vitória são de partidas Esmeralda ou superior.
+- As notas de comp e maestria são estimativas, não estatística.
+- O programa não lê a memória do jogo, não mostra nomes de jogadores e não dá dicas durante a partida.
+- A conexão com o cliente do LoL não tem suporte oficial da Riot e pode parar de funcionar em alguma atualização. O uso é por sua conta.
+
+LoL Suporte não é endossado pela Riot Games e não reflete as opiniões da Riot Games nem de ninguém envolvido na produção ou gestão de suas propriedades. Riot Games e League of Legends são marcas da Riot Games, Inc.

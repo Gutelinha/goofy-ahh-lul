@@ -1,0 +1,153 @@
+import http from 'node:http';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import * as D from './lib/dados.mjs';
+import * as M from './lib/motor.mjs';
+import * as L from './lib/lcu.mjs';
+import * as Diario from './lib/diario.mjs';
+import * as Pref from './lib/preferencias.mjs';
+import * as J from './lib/janela.mjs';
+
+const PORTA = Number(process.env.PORTA) || 4747;
+const E = { base: null, meta: null, rotas: {}, perfil: null, progresso: null, erro: null, uso: 0, quer: null, patchEm: 0 };
+const IDIOMAS = /^[a-z]{2}_[A-Z]{2}$/, NOME = { top: 'Topo', jungle: 'Selva', mid: 'Meio', adc: 'Atirador', support: 'Suporte' };
+const falha = (status, msg) => Object.assign(new Error(msg), { status });
+
+const rotaPrincipal = async () => await Pref.principal() ?? await Diario.rotaMaisJogada() ?? 'support';
+const fresca = p => E.rotas[p]?.patch === E.base?.patch && Date.now() - E.rotas[p].em < D.VALIDADE;
+const emUso = async () => Date.now() - E.uso < 120e3 || (await L.estado()).conectado;
+
+// Baixa primeiro a rota pedida na tela, depois a principal e por fim as outras; so com o LoL ou a pagina abertos.
+let atualizando = null;
+const atualizar = () => atualizando ??= (async () => {
+  try {
+    if (!E.base || Date.now() - E.patchEm > 1800e3) {
+      const lang = await L.idioma().catch(() => null) ?? (await D.ler('idioma'))?.lang ?? 'pt_BR', patch = await D.patchAtual();
+      if (E.base?.patch !== patch || E.base.lang !== lang) {
+        E.base = await D.base(patch, IDIOMAS.test(lang) ? lang : 'pt_BR'); await D.gravar('idioma', { lang });
+      }
+      E.patchEm = Date.now(); D.limparCache();
+    }
+    E.meta = await D.meta(E.base);
+    for (const p of M.POSICOES) E.rotas[p] ??= (await D.rotaSalva(E.base, p)).dados ?? undefined;
+    const principal = await rotaPrincipal(), falhou = new Set(); let erro = null;
+    const proxima = () => [E.quer, principal, ...M.POSICOES].find(p => p && !falhou.has(p) && !fresca(p));
+    for (let p; (p = proxima()) && await emUso();) {
+      try { E.rotas[p] = await D.carregarRota(E.base, E.meta.posicoes, p, (feito, total) => { E.progresso = { rota: p, feito, total }; }); }
+      catch (e) { falhou.add(p); erro = e.message; }
+    }
+    E.erro = erro;
+  } catch (e) { E.erro = e.message; console.error('Atualização falhou:', e.message); }
+  finally { E.progresso = null; atualizando = null; }
+})();
+// De minuto em minuto: barato quando esta tudo em dia, e tenta de novo se a internet ainda nao tinha subido.
+const conferir = async () => { if (!E.base || !E.meta || E.erro || Date.now() - E.patchEm > 1800e3 || (M.POSICOES.some(p => !fresca(p)) && await emUso())) atualizar(); };
+
+const rotaDe = c => { if (!M.POSICOES.includes(c?.rota)) throw falha(400, 'Rota inválida.'); return c.rota; };
+function dadosDa(rota) {
+  if (!E.base || !E.meta) throw falha(503, 'Ainda baixando os dados.');
+  if (!fresca(rota)) { E.quer = rota; atualizar(); }
+  if (!E.rotas[rota]) throw falha(503, `Baixando os dados de ${NOME[rota]}. Leva alguns segundos…`);
+  return { champs: E.base.champs, posicoes: E.meta.posicoes, ...E.rotas[rota], rota };
+}
+
+let perfilEm = 0;
+async function perfil() {
+  if (Date.now() - perfilEm > 600e3) {
+    try { E.perfil = await L.perfil(); perfilEm = Date.now(); await D.gravar('perfil', E.perfil); }
+    catch { E.perfil ??= await D.ler('perfil'); }
+  }
+  return E.perfil;
+}
+
+const limpar = o => Object.fromEntries(M.POSICOES.map(p => [p, Number(o?.[p]) || 0]).filter(([, id]) => E.base.champs[id]));
+
+async function estado(q) {
+  const s = await L.estado();
+  if (s.fase !== 'ChampSelect' || !E.meta) return s;
+  const { aliados, inimigos, ...resto } = s, eu = aliados.find(a => a.eu), pedida = M.POSICOES.includes(q.get('rota')) ? q.get('rota') : null, doCliente = eu?.pos ?? null;
+  // Vale a rota do cliente, a menos que a pessoa tenha trocado na tela; ai quem estava nela fica com a sua.
+  const rota = (q.get('f') === '1' ? pedida : null) ?? doCliente ?? await rotaPrincipal();
+  if (eu && rota !== eu.pos) { const outro = aliados.find(a => a !== eu && a.pos === rota); if (outro) outro.pos = eu.pos; eu.pos = rota; }
+  const fixos = {};
+  for (const a of aliados) if (a.pos) fixos[a.pos] = a.id || -1;
+  const time = M.deduzirPosicoes(aliados.filter(a => !a.pos && a.id).map(a => a.id), E.meta.posicoes, fixos);
+  for (const p of M.POSICOES) if (time[p] === -1) delete time[p];
+  return { ...resto, rota, doCliente, travado: !!eu?.travado, aliados: time, inimigos: M.deduzirPosicoes(inimigos.map(i => i.id), E.meta.posicoes) };
+}
+
+async function analise(c) {
+  const est = dadosDa(rotaDe(c)), aliados = limpar(c.aliados), inimigos = limpar(c.inimigos), bans = (Array.isArray(c.bans) ? c.bans : []).map(Number);
+  const p = await perfil();
+  return { rota: est.rota, picks: M.recomendarPicks(est, { aliados, inimigos, bans }, p, { soMeus: !!c.soMeus, maestria: !!c.maestria }), temPerfil: !!p,
+    bansTrio: Array.isArray(c.trio) ? M.bansDoTrio(est, c.trio.map(Number), new Set([...bans, ...Object.values(inimigos), ...Object.values(aliados)])) : [] };
+}
+
+async function plano(c) {
+  const rota = rotaDe(c), est = dadosDa(rota), aliados = limpar(c.aliados), inimigos = limpar(c.inimigos), id = Number(c.id), b = E.base, daRota = est.posicoes[rota];
+  if (!b.champs[id]) throw falha(400, 'Campeão inválido.');
+  const rival = inimigos[rota] && inimigos[rota] !== id ? inimigos[rota] : null;
+  const serve = o => b.champs[o] && o !== id && o !== rival;
+  let comuns = Object.entries(est.matriz[id] ?? {}).sort((x, y) => y[1].play - x[1].play).map(([o]) => Number(o)).filter(serve).slice(0, 6);
+  if (!comuns.length) comuns = Object.keys(daRota).map(Number).filter(serve).sort((x, y) => daRota[y].play - daRota[x].play).slice(0, 3);
+  const [tudo, doRival, ...gerais] = await Promise.all([D.geral(b, rota, id).catch(() => null), rival ? D.guia(b, rota, id, rival).catch(() => null) : null, ...comuns.map(o => D.guia(b, rota, id, o).catch(() => null))]);
+  const ok = gerais.filter(Boolean), guias = doRival ? [doRival, ...ok] : ok, soma = (c, n) => M.somar(guias.map(g => g[c]), tudo?.[c], n);
+  if (!guias.length) throw falha(502, 'O OP.GG não respondeu agora. Tente de novo.');
+  const m = daRota[id], comp = M.lerComp(aliados, inimigos, b.champs, rota), sup = rota === 'support';
+  const paginas = M.recomendarRunas(ok.flatMap(x => x.runas), doRival?.runas, m ? m.win / m.play : 0.5, rota).filter(x => M.perksValidos(x, b.runas));
+  const fora = new Set([...Object.values(inimigos), ...(Array.isArray(c.bans) ? c.bans : []).map(Number)]);
+  return { rota, id, rival, runas: paginas.map(x => ({ ...x, ajustes: M.ajustes(x, comp).filter(t => M.perksValidos({ ...x, perks: x.perks.with(t.indice, t.para) }, b.runas)) })),
+    itens: soma('itens', 3), botas: soma('botas', 2), partida: M.itensDaPartida(ok.flatMap(x => x.porItem), doRival?.porItem, comp, b.itens), bota: M.botasDaPartida(M.somar(guias.map(g => g.botas), [], 6), comp),
+    feiticos: soma('feiticos', 2), itensSup: sup ? soma('itensSup', 2) : [], iniciais: sup ? [] : M.somar(guias.map(g => g.iniciais), [], 2), ordem: tudo?.ordem ?? null, inicio: tudo?.inicio ?? null,
+    dica: doRival?.dica ?? null, avisos: M.avisos(comp), bans: M.sugerirBans(est, id, fora) };
+}
+
+const posicoes = () => { if (!E.meta) throw falha(503, 'Ainda baixando os dados.'); return E.meta.posicoes; };
+const tela = { n: 0, visto: 0 };
+const mostrar = () => J.abrirTela(`http://localhost:${PORTA}/?t=${tela.n = Date.now()}`);
+const rotas = {
+  'GET /api/preferencias': async () => Pref.ler(posicoes(), (await perfil())?.maestria, await rotaPrincipal()),
+  'POST /api/preferencias': c => Pref.salvar(c, posicoes()),
+  'GET /api/status': async () => ({ pronto: !!(E.base && E.meta), patch: E.base?.patch, progresso: E.progresso, erro: E.erro,
+    rotas: Object.fromEntries(M.POSICOES.filter(p => E.rotas[p]).map(p => [p, { em: E.rotas[p].em, versao: E.rotas[p].versao, falhas: E.rotas[p].falhas }])) }),
+  'GET /api/base': async () => { const pos = posicoes(); return { ...E.base, porPosicao: Object.fromEntries(M.POSICOES.map(p => [p, Object.keys(pos[p]).map(Number)])) }; },
+  // Sem "rota" e pagina da versao anterior, que nao vale como tela aberta.
+  // A pagina avisa se esta visivel; paginas antigas escondidas recebem ordem de fechar.
+  'GET /api/estado': async (c, q) => { const t = q.has('rota') ? Number(q.get('t')) || 0 : -1; if (q.get('v') === '1' && t >= tela.n) tela.visto = Date.now(); return { ...await estado(q), fechar: t < tela.n }; },
+  'GET /api/inicio': async () => ({ ligado: J.inicioLigado() }), 'POST /api/inicio': c => J.definirInicio(!!c.ligar),
+  'POST /api/encerrar': async () => { setTimeout(() => process.exit(0), 300); return { ok: true }; },
+  'GET /api/diario': Diario.ver, 'POST /api/diario': async () => { await Diario.coletar(); return Diario.ver(); }, 'POST /api/analise': analise, 'POST /api/plano': plano,
+  'POST /api/runas': async c => {
+    const x = { nome: String(c.nome ?? '').slice(0, 25), principal: c.principal, secundaria: c.secundaria, perks: c.perks };
+    if (!E.base || !M.perksValidos(x, E.base.runas)) throw falha(400, 'Página de runas inválida.');
+    return L.aplicarRunas(x);
+  },
+};
+
+const HOSTS = [`127.0.0.1:${PORTA}`, `localhost:${PORTA}`];
+const servidor = http.createServer(async (q, r) => {
+  const sair = (st, corpo, tipo = 'application/json') => { r.writeHead(st, { 'Content-Type': tipo + '; charset=utf-8', 'Cache-Control': 'no-store' }); r.end(tipo === 'application/json' ? JSON.stringify(corpo) : corpo); };
+  // So esta maquina e so esta pagina: outro site aberto no navegador nao mexe nas suas runas.
+  if (!HOSTS.includes(q.headers.host) || (q.headers.origin && !HOSTS.some(h => q.headers.origin === 'http://' + h))) return sair(403, { erro: 'origem não permitida' });
+  try {
+    const rota = q.url.split('?')[0];
+    if (q.method === 'GET' && rota === '/') return sair(200, await fs.readFile(path.join(import.meta.dirname, 'public', 'index.html')), 'text/html');
+    const fn = rotas[`${q.method} ${rota}`];
+    if (!fn) return sair(404, { erro: 'não existe' });
+    const parado = Date.now() - E.uso > 120e3; E.uso = Date.now(); if (parado) conferir();
+    let corpo = {};
+    if (q.method === 'POST') {
+      if (!q.headers['content-type']?.startsWith('application/json')) return sair(415, { erro: 'envie JSON' });
+      let t = ''; for await (const d of q) { t += d; if (t.length > 20000) return sair(413, { erro: 'grande demais' }); }
+      try { corpo = JSON.parse(t) ?? {}; } catch { return sair(400, { erro: 'JSON inválido' }); }
+    }
+    sair(200, await fn(corpo, new URLSearchParams(q.url.split('?')[1] ?? '')));
+  } catch (e) { sair(e.status >= 400 && e.status < 600 ? e.status : 500, { erro: e.message }); }
+});
+servidor.on('error', e => { if (e.code === 'EADDRINUSE') { console.log('Já está aberto em http://localhost:' + PORTA); if (process.argv.includes('--abrir')) J.abrirTela(`http://localhost:${PORTA}/?t=${Date.now()}`); } else { console.error(e.message); process.exitCode = 1; } });
+servidor.listen(PORTA, '127.0.0.1', () => {
+  console.log(`LoL Suporte em http://localhost:${PORTA}`); if (process.argv.includes('--abrir')) mostrar();
+  J.vigiarSelecao(() => { if (Date.now() - tela.visto > 4000) mostrar(); });
+  Diario.vigiar();
+  atualizar(); setInterval(conferir, 60e3);
+});
