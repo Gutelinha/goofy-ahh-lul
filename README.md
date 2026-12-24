@@ -3,6 +3,7 @@
 Ajuda a escolher campeão, runas e itens no League of Legends pela comp dos dois times, em todas as rotas.
 
 - Mostra pontos de alerta: o que cada inimigo vai fazer e o que usar contra ele (Exhaust, Cleanse, itens).
+- Compara a sua dupla com a deles na rota de baixo (e rota + selva nas outras): como eles jogam e o que fazer.
 - Preenche a tela sozinho na seleção de campeões, pela rota que o cliente informa.
 - Aplica as runas no cliente com um clique, sem mexer nas suas páginas.
 - Guarda um diário de mortes por partida, só no seu PC.

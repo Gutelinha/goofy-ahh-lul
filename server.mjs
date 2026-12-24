@@ -4,6 +4,7 @@ import path from 'node:path';
 import * as D from './lib/dados.mjs';
 import * as M from './lib/motor.mjs';
 import * as Di from './lib/dicas.mjs';
+import { compararDupla } from './lib/duplas.mjs';
 import * as L from './lib/lcu.mjs';
 import * as Diario from './lib/diario.mjs';
 import * as Pref from './lib/preferencias.mjs';
@@ -84,6 +85,19 @@ async function analise(c) {
     bansTrio: Array.isArray(c.trio) ? M.bansDoTrio(est, c.trio.map(Number), new Set([...bans, ...Object.values(inimigos), ...Object.values(aliados)])) : [] };
 }
 
+// Sua dupla contra a deles, com os dados das duas rotas envolvidas.
+async function dupla(est, id, aliados, inimigos, curvas) {
+  const b = E.base, { rota } = est, par = M.PARCEIRO[rota], op = E.rotas[par], c = i => b.champs[i] ?? null, taxa = (p, i) => { const x = est.posicoes[p]?.[i]; return x ? x.win / x.play : 0.5; };
+  const ids = { nos: { eu: id, par: aliados[par] }, eles: { eu: inimigos[rota], par: inimigos[par] } };
+  if (!c(ids.eles.eu) || !c(ids.eles.par)) return null;
+  const vant = (p, a, r) => c(a) && c(r) && a !== r ? D.guia(b, p, a, r).catch(() => null) : null;
+  const [ve, vp, ...hs] = await Promise.all([vant(rota, ids.nos.eu, ids.eles.eu), vant(par, ids.nos.par, ids.eles.par), ...[ids.eles.eu, ids.eles.par].map(i => D.habilidades(b, i).then(h => [i, h.l]).catch(() => null))]);
+  const conf = (p, m, a, r, g) => ({ ...(m?.[a]?.[r] ?? { play: 0, win: 0 }), base: taxa(p, a), rival: taxa(p, r), vantagem: g?.vantagem ?? null, solo: g?.solo ?? null });
+  const sin = x => ({ ...(est.sinergia[x.par]?.[x.eu] ?? { play: 0, win: 0 }), a: taxa(rota, x.eu), b: taxa(par, x.par) });
+  return compararDupla(rota, { nos: { eu: c(ids.nos.eu), par: c(ids.nos.par) }, eles: { eu: c(ids.eles.eu), par: c(ids.eles.par) }, curvas, habs: Object.fromEntries(hs.filter(Boolean)),
+    confrontos: { eu: conf(rota, est.matriz, ids.nos.eu, ids.eles.eu, ve), par: conf(par, op?.matriz, ids.nos.par, ids.eles.par, vp) }, sinergias: { nos: sin(ids.nos), eles: sin(ids.eles) } });
+}
+
 async function plano(c) {
   const rota = rotaDe(c), est = dadosDa(rota), aliados = limpar(c.aliados), inimigos = limpar(c.inimigos), id = Number(c.id), b = E.base, daRota = est.posicoes[rota];
   if (!b.champs[id]) throw falha(400, 'Campeão inválido.');
@@ -106,7 +120,7 @@ async function plano(c) {
   const recargas = (await Promise.all(olho.map(i => D.habilidades(b, i).then(h => ({ id: i, l: h.l })).catch(() => null)))).filter(Boolean);
   const fora = new Set([...Object.values(inimigos), ...(Array.isArray(c.bans) ? c.bans : []).map(Number)]);
   return { rota, id, rival, runas: paginas.map(x => ({ ...x, ajustes: M.ajustes(x, comp).filter(t => M.perksValidos({ ...x, perks: x.perks.with(t.indice, t.para) }, b.runas)) })),
-    itens: soma('itens', 3), botas: soma('botas', 2), partida, bota, recargas,
+    itens: soma('itens', 3), botas: soma('botas', 2), partida, bota, recargas, dupla: await dupla(est, id, aliados, inimigos, curvas),
     feiticos: Di.feiticosDaPartida(M.somar(guias.map(g => g.feiticos), [], 30), comp), itensSup: sup ? soma('itensSup', 2) : [], iniciais: sup ? [] : M.somar(guias.map(g => g.iniciais), [], 2), ordem: tudo?.ordem ?? null, inicio: tudo?.inicio ?? null,
     dica: doRival?.dica ?? null, alertas: Di.alertas(comp, { eu: b.champs[id], nomeItem: i => b.nomes[i], nomeFeitico: i => b.feiticos[i].nome }), dicas: Di.dicas(comp, { eu: b.champs[id], confronto: d ? { ...d, esperado: (m ? m.win / m.play : 0.5) - wrRival + 0.5 } : null, guia: doRival, selvaInimiga: b.champs[inimigos.jungle], partida, bota, itens: b.itens, componentes: b.componentes, curvas, nomeItem: i => b.nomes[i] }), bans: M.sugerirBans(est, id, fora) };
 }

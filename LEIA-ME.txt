@@ -17,6 +17,7 @@ COMO USAR
 - Com o cliente do LoL aberto, a tela se preenche sozinha na seleção de campeões. Também dá para montar as comps à mão.
 - "Aplicar runas no cliente" cria uma página chamada "Dicas: ..." e não mexe nas suas.
 - "Feitiços" e "Dicas para esta partida": o que levar e como jogar contra a comp inimiga. A borda amarela marca o mais importante.
+- "Rota de baixo: 2 contra 2": compara a sua dupla com a deles, diz como eles jogam e o que fazer. Aparece quando os dois inimigos da rota já foram escolhidos. Nas outras rotas, compara você e o parceiro que mais pesa (a selva, ou o meio para quem joga na selva).
 - "Meus 3 campeões": clique nos retratos para escolher os seus e marque a caixa. Cada rota tem o seu trio.
 - "Diário": mostra suas mortes por jogo depois de cada partida, por rota ou no geral.
 
