@@ -50,6 +50,8 @@ test('sessao: nao vaza jogador e le bans, intencao e trava', () => {
     actions: [[{ type: 'ban', completed: true, championId: 9, actorCellId: 0 }, { type: 'ban', completed: false, championId: 8, actorCellId: 1 }], [{ type: 'pick', completed: true, championId: 4, actorCellId: 0 }]],
     myTeam: [{ cellId: 0, championId: 4, assignedPosition: 'bottom', puuid: 'SEGREDO', gameName: 'Fulano' }, { cellId: 1, championId: 0, championPickIntent: 1, assignedPosition: 'utility' }], theirTeam: [{ cellId: 5, championId: 0, puuid: 'SEGREDO' }, { cellId: 6, championId: 3 }] });
   assert.deepEqual(r.bans, [9]); assert.equal(r.inimigos.length, 1);
+  const b = resumirSessao({ bans: { myTeamBans: [7, 0], theirTeamBans: [7] }, actions: [[{ type: 'ban', completed: true, championId: 8, isAllyAction: false }, { type: 'ban', completed: true, championId: 7, isAllyAction: true }, { type: 'ban', completed: false, championId: 5, isAllyAction: true }]] });
+  assert.deepEqual([b.bans, b.bansNossos, b.bansDeles], [[7, 8], [7], [7, 8]]);
   assert.deepEqual(r.aliados[1], { id: 1, pos: 'support', travado: false, eu: true }); assert.equal(r.aliados[0].travado, true);
   assert.ok(!/SEGREDO|Fulano/.test(JSON.stringify(r)));
 });
@@ -123,4 +125,19 @@ test('itens por rota: suporte 4, demais 5; atirador que se limpa', () => {
   const q = [{ vez: 1, id: 1, nome: 'a', play: 900, win: 450 }, { vez: 2, id: 2, nome: 'b', play: 500, win: 250 }, { vez: 2, id: 3, nome: 'c', play: 250, win: 125 }];
   const r = M.itensDaPartida(q, null, M.lerComp({}, { adc: 3, mid: 5 }, champs, 'adc'), { 3: ['limpaSi'] });
   assert.ok(r.find(x => x.id === 3)?.motivos.length);
+});
+
+test('botas: a desta comp primeiro, outras com uso real e sua condicao', () => {
+  const b = (id, play) => ({ ids: [id], ids_names: ['b' + id], play }), l = [b(3158, 600), b(3009, 200), b(3111, 120), b(3047, 50), b(3020, 30)];
+  const champs = { 1: c(1, 'Leona', { controle: 3 }), 2: c(2, 'Ashe', { controle: 3 }), 3: c(3, 'Lissandra', { controle: 3 }) };
+  const r = M.opcoesDeBotas(l, M.lerComp({}, { support: 1, adc: 2, mid: 3 }, champs));
+  assert.deepEqual(r.map(x => x.id), [3111, 3158, 3009]); assert.deepEqual(r.map(x => x.recomendada), [true, false, false]);
+  assert.match(r[0].se, /Leona, Ashe e Lissandra/); assert.match(r[0].motivo, /muito controle/); assert.ok(r.every(x => x.se)); assert.equal(r[1].motivo, null);
+  assert.deepEqual(M.opcoesDeBotas(l, M.lerComp({}, {}, {})).map(x => x.id), [3158, 3009, 3111]); // sem comp, vale o uso
+  assert.deepEqual(M.opcoesDeBotas([b(3006, 960), b(3008, 40)], M.lerComp({}, {}, {})).map(x => x.id), [3006]); // 4% nao e opcao
+  assert.equal(M.opcoesDeBotas([b(9999, 10)], M.lerComp({}, {}, {}))[0].se, null); assert.deepEqual(M.opcoesDeBotas([], M.lerComp({}, {}, {})), []);
+});
+test('itens usados: soma do 2o ao 4o item, com piso de amostra', () => {
+  const i = (vez, id, play) => ({ vez, id, nome: 'i' + id, play, win: 0 });
+  assert.deepEqual(M.itensUsados([i(1, 1, 900), i(2, 2, 300), i(3, 2, 100), i(2, 3, 500), i(4, 4, 20)]).map(x => x.id), [3, 2]); assert.deepEqual(M.itensUsados([]), []);
 });

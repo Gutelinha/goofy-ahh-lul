@@ -37,3 +37,16 @@ test('cada rota tem a sua meta e o adversario da mesma rota', () => {
   const j = { data: 1, venceu: true, rival: null, eu: { d: 3, mortes: Array(3).fill({ s: 2000, isolada: true, objetivo: false }) } };
   assert.equal(resumo([j], METAS.top).foco, null); assert.equal(resumo([j], METAS.adc).foco, 'isoladas');
 });
+test('guarda a ficha da partida e os dois times, so com numeros', () => {
+  const d = structuredClone(partida), p = d.participants[4];
+  Object.assign(p, { spell1Id: 4, spell2Id: 7 }); Object.assign(p.stats, { champLevel: 15, item1: 3508, perk0: 8010, perkSubStyle: 8300, totalMinionsKilled: 200, neutralMinionsKilled: 39, goldEarned: 13438, totalDamageDealtToChampions: 18178 });
+  const { eu, rival, times } = resumirPartida(d, { frames: [{ events: ev }] }, 'EU');
+  assert.deepEqual([eu.nivel, eu.cs, eu.ouro, eu.dano], [15, 239, 13438, 18178]);
+  assert.deepEqual(eu.itens, [3869, 3508, 0, 0, 0, 0, 0]); assert.deepEqual(eu.feiticos, [4, 7]); assert.deepEqual(eu.runas, [8010, 8300]);
+  assert.deepEqual(times, [[10, 20, 30, 40, 50], [60, 70, 80, 90, 100]]);
+  assert.equal(rival.itens, undefined);
+});
+test('os times saem com o meu primeiro tambem quando jogo do lado vermelho', () => {
+  const d = { ...partida, participantIdentities: [{ participantId: 8, player: { puuid: 'EU' } }] };
+  assert.deepEqual(resumirPartida(d, { frames: [{ events: ev }] }, 'EU').times, [[60, 70, 80, 90, 100], [10, 20, 30, 40, 50]]);
+});
