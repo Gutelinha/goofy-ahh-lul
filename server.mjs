@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import * as D from './lib/dados.mjs';
 import * as M from './lib/motor.mjs';
+import * as Di from './lib/dicas.mjs';
 import * as L from './lib/lcu.mjs';
 import * as Diario from './lib/diario.mjs';
 import * as Pref from './lib/preferencias.mjs';
@@ -14,7 +15,7 @@ const IDIOMAS = /^[a-z]{2}_[A-Z]{2}$/, NOME = { top: 'Topo', jungle: 'Selva', mi
 const falha = (status, msg) => Object.assign(new Error(msg), { status });
 
 const rotaPrincipal = async () => await Pref.principal() ?? await Diario.rotaMaisJogada() ?? 'support';
-const fresca = p => E.rotas[p]?.patch === E.base?.patch && Date.now() - E.rotas[p].em < D.VALIDADE;
+const fresca = p => E.rotas[p]?.f === D.FORMATO && E.rotas[p].patch === E.base?.patch && Date.now() - E.rotas[p].em < D.VALIDADE;
 const emUso = async () => Date.now() - E.uso < 120e3 || (await L.estado()).conectado;
 
 // Baixa primeiro a rota pedida na tela, depois a principal e por fim as outras; so com o LoL ou a pagina abertos.
@@ -95,11 +96,19 @@ async function plano(c) {
   if (!guias.length) throw falha(502, 'O OP.GG não respondeu agora. Tente de novo.');
   const m = daRota[id], comp = M.lerComp(aliados, inimigos, b.champs, rota), sup = rota === 'support';
   const paginas = M.recomendarRunas(ok.flatMap(x => x.runas), doRival?.runas, m ? m.win / m.play : 0.5, rota).filter(x => M.perksValidos(x, b.runas));
+  const partida = M.itensDaPartida(ok.flatMap(x => x.porItem), doRival?.porItem, comp, b.itens), bota = M.botasDaPartida(M.somar(guias.map(g => g.botas), [], 6), comp);
+  const d = rival && est.matriz[id]?.[rival], wrRival = rival && daRota[rival] ? daRota[rival].win / daRota[rival].play : 0.5;
+  // A mesma pessoa pode jogar em varias rotas: vale a curva da rota em que esta agora.
+  const curvas = {};
+  for (const o of [aliados, inimigos]) for (const [p, i] of Object.entries(o)) if (E.rotas[p]?.curvas?.[i]) curvas[i] = E.rotas[p].curvas[i];
+  if (est.curvas?.[id]) curvas[id] = est.curvas[id];
+  const olho = [rival, rota === 'support' ? inimigos.adc : rota === 'adc' ? inimigos.support : null].filter(i => b.champs[i]);
+  const recargas = (await Promise.all(olho.map(i => D.habilidades(b, i).then(h => ({ id: i, l: h.l })).catch(() => null)))).filter(Boolean);
   const fora = new Set([...Object.values(inimigos), ...(Array.isArray(c.bans) ? c.bans : []).map(Number)]);
   return { rota, id, rival, runas: paginas.map(x => ({ ...x, ajustes: M.ajustes(x, comp).filter(t => M.perksValidos({ ...x, perks: x.perks.with(t.indice, t.para) }, b.runas)) })),
-    itens: soma('itens', 3), botas: soma('botas', 2), partida: M.itensDaPartida(ok.flatMap(x => x.porItem), doRival?.porItem, comp, b.itens), bota: M.botasDaPartida(M.somar(guias.map(g => g.botas), [], 6), comp),
-    feiticos: soma('feiticos', 2), itensSup: sup ? soma('itensSup', 2) : [], iniciais: sup ? [] : M.somar(guias.map(g => g.iniciais), [], 2), ordem: tudo?.ordem ?? null, inicio: tudo?.inicio ?? null,
-    dica: doRival?.dica ?? null, avisos: M.avisos(comp), bans: M.sugerirBans(est, id, fora) };
+    itens: soma('itens', 3), botas: soma('botas', 2), partida, bota, recargas,
+    feiticos: Di.feiticosDaPartida(M.somar(guias.map(g => g.feiticos), [], 30), comp), itensSup: sup ? soma('itensSup', 2) : [], iniciais: sup ? [] : M.somar(guias.map(g => g.iniciais), [], 2), ordem: tudo?.ordem ?? null, inicio: tudo?.inicio ?? null,
+    dica: doRival?.dica ?? null, alertas: Di.alertas(comp, { eu: b.champs[id], nomeItem: i => b.nomes[i], nomeFeitico: i => b.feiticos[i].nome }), dicas: Di.dicas(comp, { eu: b.champs[id], confronto: d ? { ...d, esperado: (m ? m.win / m.play : 0.5) - wrRival + 0.5 } : null, guia: doRival, selvaInimiga: b.champs[inimigos.jungle], partida, bota, itens: b.itens, componentes: b.componentes, curvas, nomeItem: i => b.nomes[i] }), bans: M.sugerirBans(est, id, fora) };
 }
 
 const posicoes = () => { if (!E.meta) throw falha(503, 'Ainda baixando os dados.'); return E.meta.posicoes; };
@@ -108,7 +117,7 @@ const mostrar = () => J.abrirTela(`http://localhost:${PORTA}/?t=${tela.n = Date.
 const rotas = {
   'GET /api/preferencias': async () => Pref.ler(posicoes(), (await perfil())?.maestria, await rotaPrincipal()),
   'POST /api/preferencias': c => Pref.salvar(c, posicoes()),
-  'GET /api/status': async () => ({ pronto: !!(E.base && E.meta), patch: E.base?.patch, progresso: E.progresso, erro: E.erro,
+  'GET /api/status': async () => ({ pronto: !!(E.base && E.meta), app: VERSAO, patch: E.base?.patch, progresso: E.progresso, erro: E.erro,
     rotas: Object.fromEntries(M.POSICOES.filter(p => E.rotas[p]).map(p => [p, { em: E.rotas[p].em, versao: E.rotas[p].versao, falhas: E.rotas[p].falhas }])) }),
   'GET /api/base': async () => { const pos = posicoes(); return { ...E.base, porPosicao: Object.fromEntries(M.POSICOES.map(p => [p, Object.keys(pos[p]).map(Number)])) }; },
   // Sem "rota" e pagina da versao anterior, que nao vale como tela aberta.
@@ -124,6 +133,7 @@ const rotas = {
   },
 };
 
+const VERSAO = JSON.parse(await fs.readFile(path.join(import.meta.dirname, 'package.json'), 'utf8')).version;
 const HOSTS = [`127.0.0.1:${PORTA}`, `localhost:${PORTA}`];
 const servidor = http.createServer(async (q, r) => {
   const sair = (st, corpo, tipo = 'application/json') => { r.writeHead(st, { 'Content-Type': tipo + '; charset=utf-8', 'Cache-Control': 'no-store' }); r.end(tipo === 'application/json' ? JSON.stringify(corpo) : corpo); };
@@ -146,7 +156,7 @@ const servidor = http.createServer(async (q, r) => {
 });
 servidor.on('error', e => { if (e.code === 'EADDRINUSE') { console.log('Já está aberto em http://localhost:' + PORTA); if (process.argv.includes('--abrir')) J.abrirTela(`http://localhost:${PORTA}/?t=${Date.now()}`); } else { console.error(e.message); process.exitCode = 1; } });
 servidor.listen(PORTA, '127.0.0.1', () => {
-  console.log(`LoL Suporte em http://localhost:${PORTA}`); if (process.argv.includes('--abrir')) mostrar();
+  console.log(`goofy ahh lul em http://localhost:${PORTA}`); if (process.argv.includes('--abrir')) mostrar();
   J.vigiarSelecao(() => { if (Date.now() - tela.visto > 4000) mostrar(); });
   Diario.vigiar();
   atualizar(); setInterval(conferir, 60e3);

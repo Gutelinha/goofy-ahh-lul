@@ -1,5 +1,5 @@
 @echo off
-title LoL Suporte (feche esta janela para encerrar)
+title goofy ahh lul (feche esta janela para encerrar)
 cd /d "%~dp0"
 set "NODE_EXE=node"
 if exist "node\node.exe" set "NODE_EXE=node\node.exe"

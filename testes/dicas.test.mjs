@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { feiticosDaPartida, dicas, curva, alertas } from '../lib/dicas.mjs';
+import { lerComp } from '../lib/motor.mjs';
+
+const c = (id, chave, x = {}) => ({ id, chave, nome: chave, tags: [], dano: 'kPhysical', poder: 1, resistencia: 1, controle: 1, mobilidade: 1, ...x });
+const champs = { 1: c(1, 'Galio', { resistencia: 3 }), 2: c(2, 'Zed', { tags: ['Assassin'], mobilidade: 3 }), 3: c(3, 'Samira', { mobilidade: 3 }), 4: c(4, 'Soraka'), 5: c(5, 'Thresh'), 6: c(6, 'Jinx'), 7: c(7, 'Lissandra', { controle: 3 }), 8: c(8, 'Ashe', { controle: 3 }) };
+const comp = (ini, rota = 'support') => lerComp({}, ini, champs, rota), par = (ids, play) => ({ ids, play });
+const base = { eu: champs[1], partida: [], itens: {}, componentes: {}, curvas: {}, nomeItem: i => 'item' + i };
+
+test('feiticos: Exhaust entra pela comp, so se jogadores do campeao usam', () => {
+  const pares = [par([4, 7], 700), par([3, 4], 300)];
+  const r = feiticosDaPartida(pares, comp({ mid: 2, adc: 3 }));
+  assert.deepEqual(r.ids, [4, 7]); assert.deepEqual([r.trocas[0].de, r.trocas[0].para], [7, 3]); assert.match(r.trocas[0].txt, /guarde para Zed e Samira/);
+  assert.equal(feiticosDaPartida(pares, comp({ support: 4 })).trocas.length, 0); // sem alvo, sem dica
+  assert.equal(feiticosDaPartida([par([4, 7], 990), par([3, 4], 10)], comp({ mid: 2 })).trocas.length, 0); // 1% de uso
+  assert.equal(feiticosDaPartida([par([3, 4], 9)], comp({ mid: 2 })).notas[0].id, 3); // ja leva: diz para quem guardar
+  assert.equal(feiticosDaPartida([], comp({})), null);
+});
+test('feiticos: selva nunca troca Smite nem Flash', () => {
+  assert.equal(feiticosDaPartida([par([4, 11], 90), par([4, 14], 40), par([3, 11], 40)], comp({ mid: 2, adc: 3, support: 4 }, 'jungle')).trocas.length, 0);
+});
+test('feiticos: atirador ganha Cleanse contra controle que ela tira', () => {
+  const r = feiticosDaPartida([par([4, 7], 60), par([1, 4], 40)], comp({ mid: 7, adc: 8 }, 'adc'));
+  assert.equal(r.trocas[0].para, 1); assert.match(r.trocas[0].txt, /não tira arremesso/);
+});
+test('dicas: build aponta o item e o componente; sem corta-cura, avisa', () => {
+  const d = { ...base, partida: [{ id: 3075, nome: 'Thornmail', motivos: [] }], itens: { 3075: ['cortacura'] }, componentes: { 3075: { id: 3076, nome: 'Bramble Vest', preco: 800 } } };
+  assert.match(dicas(comp({ support: 4 }), d).find(x => x.g === 'Build').txt, /Thornmail.*Bramble Vest \(800/);
+  assert.match(dicas(comp({ support: 4 }), base).find(x => x.g === 'Build').txt, /não tem corta-cura/);
+});
+test('dicas: confronto pede amostra; gancho so na rota de baixo; tudo vazio nao quebra', () => {
+  const conf = (win, play) => dicas(comp({ support: 5 }), { ...base, confronto: { win, play, esperado: 0.5 } }).map(x => x.txt).join();
+  assert.match(conf(2000, 5000), /difícil/); assert.match(conf(3000, 5000), /Confronto bom/); assert.doesNotMatch(conf(10, 100), /Confronto/);
+  assert.match(conf(1, 2), /atrás das tropas/);
+  assert.doesNotMatch(dicas(comp({ support: 5 }, 'top'), base).map(x => x.txt).join(), /tropas/);
+  assert.deepEqual(dicas(comp({}), base), []);
+});
+test('curva: compara ate 25 min com 30 a 40', () => {
+  assert.equal(curva([[0, 0.48], [30, 0.52], [35, 0.54]]).dif.toFixed(3), '0.050'); assert.equal(curva([[0, 0.5]]), null); assert.equal(curva(undefined), null);
+  const t = dicas(comp({}), { ...base, curvas: { 1: [[0, 0.48], [30, 0.52], [35, 0.54]] } });
+  assert.match(t[0].txt, /cresce com o tempo/);
+});
+test('alertas: ameaca com a resposta certa para cada rota', () => {
+  const ch = { 1: c(1, 'Seraphine', { dano: 'kMagic' }), 2: c(2, 'Tryndamere'), 3: c(3, 'Malzahar'), 4: c(4, 'Teemo'), 5: c(5, 'Leona') };
+  const a = (ini, rota) => alertas(lerComp({}, ini, ch, rota), { eu: ch[1], nomeItem: i => 'item' + i, nomeFeitico: i => 'feitico' + i });
+  const s = a({ top: 2 }, 'support')[0];
+  assert.match(s.faz, /no seu carry/); assert.deepEqual(s.respostas, [{ feitico: 3, txt: 'feitico3 ganha valor' }]);
+  assert.match(a({ top: 2 }, 'adc')[0].faz, /em você/); assert.match(a({ top: 2 }, 'adc')[0].respostas[0].txt, /suporte/);
+  assert.match(a({ mid: 3 }, 'adc')[0].respostas[0].txt, /item3140/); assert.equal(a({ mid: 3 }, 'support')[0].respostas.length, 0);
+  assert.equal(a({ support: 5 }, 'support')[0].respostas[0].item, 3222);
+  assert.deepEqual(a({ top: 4 }, 'support'), []); assert.deepEqual(a({}, 'mid'), []);
+});
