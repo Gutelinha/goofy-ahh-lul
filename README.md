@@ -27,6 +27,7 @@ Prefere não instalar? Baixe o [.zip](https://github.com/Gutelinha/goofy-ahh-lul
 No Windows, com o [Node.js](https://nodejs.org) 24, dê dois cliques em `Abrir goofy ahh lul.cmd`. Não há dependências para instalar.
 
 - Testes: `npm test`
+- Formatar o código: `npm run formatar` (as regras estão em `.prettierrc.json`)
 - Programa com ícone: `npm run exe` (usa o compilador C# do Windows; o código está em `lancador/`)
 - Logo: `node lancador/logo.mjs`
 - Instalador e .zip para quem não tem Node: `node empacotar.mjs` (gera `goofy-ahh-lul-setup.exe` e `goofy-ahh-lul.zip` em Downloads)
