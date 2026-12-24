@@ -3,7 +3,8 @@
 Ajuda a escolher campeão, runas e itens no League of Legends pela comp dos dois times, em todas as rotas.
 
 - Mostra pontos de alerta: o que cada inimigo vai fazer e o que usar contra ele (Exhaust, Cleanse, itens).
-- Compara a sua dupla com a deles na rota de baixo (e rota + selva nas outras): como eles jogam e o que fazer.
+- Compara a sua dupla com a deles na rota de baixo (e rota + selva nas outras) e resume em uma conclusão: quem começa melhor, quem cresce mais e o que fazer.
+- Diz como jogar com o seu campeão contra aquela dupla em três momentos: níveis 1 a 3, nível 6 e depois da primeira volta.
 - Sugere botas por situação e planos para ler antes do jogo ("se o Zed sair na frente, ...").
 - Preenche a tela sozinho na seleção de campeões, pela rota que o cliente informa. Fora dela, mostra uma tela de espera simples.
 - Aplica as runas no cliente com um clique, sem mexer nas suas páginas.
@@ -29,6 +30,7 @@ No Windows, com o [Node.js](https://nodejs.org) 24, dê dois cliques em `Abrir g
 - Programa com ícone: `npm run exe` (usa o compilador C# do Windows; o código está em `lancador/`)
 - Logo: `node lancador/logo.mjs`
 - Instalador e .zip para quem não tem Node: `node empacotar.mjs` (gera `goofy-ahh-lul-setup.exe` e `goofy-ahh-lul.zip` em Downloads)
+- Textos por campeão: `lib/jeito.mjs` (como jogar), `lib/ameacas.mjs` (alertas). São escritos à mão: revise quando um campeão mudar muito.
 - Uso e limites: [LEIA-ME.txt](LEIA-ME.txt)
 
 As pastas `dados/` (diário e preferências) e `cache/` ficam fora do repositório.

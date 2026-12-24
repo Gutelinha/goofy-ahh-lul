@@ -92,15 +92,15 @@ async function analise(c) {
 }
 
 // Sua dupla contra a deles, com os dados das duas rotas envolvidas.
-async function dupla(est, id, aliados, inimigos, curvas) {
+async function dupla(est, id, aliados, inimigos, curvas, item) {
   const b = E.base, { rota } = est, par = M.PARCEIRO[rota], op = E.rotas[par], c = i => b.champs[i] ?? null, taxa = (p, i) => { const x = est.posicoes[p]?.[i]; return x ? x.win / x.play : 0.5; };
   const ids = { nos: { eu: id, par: aliados[par] }, eles: { eu: inimigos[rota], par: inimigos[par] } };
   if (!c(ids.eles.eu) || !c(ids.eles.par)) return null;
   const vant = (p, a, r) => c(a) && c(r) && a !== r ? D.guia(b, p, a, r).catch(() => null) : null;
-  const [ve, vp, ...hs] = await Promise.all([vant(rota, ids.nos.eu, ids.eles.eu), vant(par, ids.nos.par, ids.eles.par), ...[ids.eles.eu, ids.eles.par].map(i => D.habilidades(b, i).then(h => [i, h.l]).catch(() => null))]);
+  const [ve, vp, ...hs] = await Promise.all([vant(rota, ids.nos.eu, ids.eles.eu), vant(par, ids.nos.par, ids.eles.par), ...[id, ids.eles.eu, ids.eles.par].map(i => D.habilidades(b, i).then(h => [i, h]).catch(() => null))]);
   const conf = (p, m, a, r, g) => ({ ...(m?.[a]?.[r] ?? { play: 0, win: 0 }), base: taxa(p, a), rival: taxa(p, r), vantagem: g?.vantagem ?? null, solo: g?.solo ?? null });
   const sin = x => ({ ...(est.sinergia[x.par]?.[x.eu] ?? { play: 0, win: 0 }), a: taxa(rota, x.eu), b: taxa(par, x.par) });
-  return compararDupla(rota, { nos: { eu: c(ids.nos.eu), par: c(ids.nos.par) }, eles: { eu: c(ids.eles.eu), par: c(ids.eles.par) }, curvas, habs: Object.fromEntries(hs.filter(Boolean)),
+  return compararDupla(rota, { item, nos: { eu: c(ids.nos.eu), par: c(ids.nos.par) }, eles: { eu: c(ids.eles.eu), par: c(ids.eles.par) }, curvas, habs: Object.fromEntries(hs.filter(Boolean)),
     confrontos: { eu: conf(rota, est.matriz, ids.nos.eu, ids.eles.eu, ve), par: conf(par, op?.matriz, ids.nos.par, ids.eles.par, vp) }, sinergias: { nos: sin(ids.nos), eles: sin(ids.eles) } });
 }
 
@@ -135,11 +135,12 @@ async function plano(c) {
   const recargas = (await Promise.all(olho.map(i => D.habilidades(b, i).then(h => ({ id: i, l: h.l })).catch(() => null)))).filter(Boolean);
   const fora = new Set([...Object.values(inimigos), ...(Array.isArray(c.bans) ? c.bans : []).map(Number)]);
   const alertas = Di.alertas(comp, { eu: b.champs[id], nomeItem: i => b.nomes[i], nomeFeitico: i => b.feiticos[i].nome });
-  const dicas = Di.dicas(comp, { eu: b.champs[id], confronto: d ? { ...d, esperado: (m ? m.win / m.play : 0.5) - wrRival + 0.5 } : null, guia: doRival, selvaInimiga: b.champs[inimigos.jungle], partida, bota, itens: b.itens, componentes: b.componentes, curvas, nomeItem: i => b.nomes[i] });
+  const du = await dupla(est, id, aliados, inimigos, curvas, partida[0]?.nome);
+  const dicas = Di.dicas(comp, { concluido: !!du?.conclusao, eu: b.champs[id], confronto: d ? { ...d, esperado: (m ? m.win / m.play : 0.5) - wrRival + 0.5 } : null, guia: doRival, selvaInimiga: b.champs[inimigos.jungle], partida, bota, itens: b.itens, componentes: b.componentes, curvas, nomeItem: i => b.nomes[i] });
   const usados = M.itensUsados(ok.flatMap(x => x.porItem), rota, doRival?.porItem), contraRival = M.maisContraRival(ok.flatMap(x => x.porItem), doRival?.porItem, comp), trocas = usados.filter(i => !partida.some(p => p.id === i.id) && !botas6.some(o => o.ids[0] === i.id)).map(i => ({ id: i.id, nome: i.nome, motivos: [contraRival(i.id), ...M.motivosDe(i.id, comp, b.itens)].filter(Boolean).slice(0, 2) }));
   const cenarios = Di.cenarios(comp, { eu: b.champs[id], usados, partida, itens: b.itens, botas: botasOpcoes, dicas, alertas });
   return { rota, id, rival, runas: paginas.map(x => ({ ...x, ajustes: M.ajustes(x, comp).filter(t => M.perksValidos({ ...x, perks: x.perks.with(t.indice, t.para) }, b.runas)) })),
-    itens: soma('itens', 3), botas: soma('botas', 2), partida, bota, botasOpcoes, situacionais: trocas.sort((x, y) => !!y.motivos.length - !!x.motivos.length).slice(0, 8), recargas, dupla: await dupla(est, id, aliados, inimigos, curvas),
+    itens: soma('itens', 3), botas: soma('botas', 2), partida, bota, botasOpcoes, situacionais: trocas.sort((x, y) => !!y.motivos.length - !!x.motivos.length).slice(0, 8), recargas, dupla: du,
     feiticos: Di.feiticosDaPartida(M.somar(guias.map(g => g.feiticos), [], 30), comp), itensSup: sup ? soma('itensSup', 2) : [], iniciais: sup ? [] : M.somar(guias.map(g => g.iniciais), [], 2), ordem: tudo?.ordem ?? null, inicio: tudo?.inicio ?? null,
     dica: doRival?.dica ?? null, dicaEmIngles: !b.lang.startsWith('en') && Di.emIngles(doRival?.dica), alertas, dicas, cenarios, bans: M.sugerirBans(est, id, fora) };
 }
