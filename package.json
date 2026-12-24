@@ -3,9 +3,14 @@
   "version": "1.7.0",
   "private": true,
   "type": "module",
+  "main": "main.js",
   "scripts": {
     "start": "node server.mjs",
+    "electron": "electron .",
     "exe": "node lancador/compilar.mjs",
     "test": "node --test \"testes/*.test.mjs\""
+  },
+  "devDependencies": {
+    "electron": "^45.8.2"
   }
 }

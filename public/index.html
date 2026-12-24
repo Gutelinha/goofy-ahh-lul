@@ -1,94 +1,149 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
+
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="dark">
-<link rel="icon" type="image/svg+xml" href="/logo.svg">
-<link rel="preload" href="/fontes/texto.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/fontes/titulo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/estilo.css">
-<title>goofy ahh lul</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <link rel="preload" href="/fontes/texto.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fontes/titulo.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/estilo.css" />
+    <title>goofy ahh lul</title>
 </head>
+
 <body>
-<header class="topo">
-  <strong class="marca"><img src="/logo.svg" alt="" width="24" height="24">goofy ahh lul</strong>
-  <nav aria-label="Telas">
-    <button type="button" data-tela="partida">Partida</button>
-    <button type="button" data-tela="diario">Diário</button>
-  </nav>
-  <span id="selo" class="selo" role="status" hidden></span>
-  <button type="button" id="abrirAjustes" class="icone" aria-label="Ajustes">
-    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
-  </button>
-</header>
-<p id="aviso" class="aviso" role="status" hidden></p>
-<div id="barraAceite" class="barra-aceite" role="status" hidden></div>
+    <header class="titlebar"></header>
+    <header class="topo">
+        <strong class="marca"><img src="/logo.svg" alt="" width="24" height="24" />goofy ahh
+            lul</strong>
+        <nav aria-label="Telas">
+            <button type="button" data-tela="partida">Partida</button>
+            <button type="button" data-tela="diario">Diário</button>
+        </nav>
+        <span id="selo" class="selo" role="status" hidden></span>
+    </header>
+    <button type="button" id="abrirAjustes" class="icone floatingButton" aria-label="Ajustes">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round">
+            <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
+            <circle cx="16" cy="7" r="2" />
+            <circle cx="8" cy="17" r="2" />
+        </svg>
+    </button>
+    <p id="aviso" class="aviso" role="status" hidden></p>
+    <div id="barraAceite" class="barra-aceite" role="status" hidden></div>
 
-<main id="espera" hidden>
-  <div class="espera">
-    <div class="espera-topo">
-      <div id="esperaRotulo" class="rotulo"></div>
-      <h1 id="esperaTitulo" aria-live="polite"></h1>
-      <p id="esperaFrase"></p>
-      <div id="esperaBarra" class="barra" role="progressbar" aria-label="Download dos dados" aria-valuemin="0" hidden><i></i></div>
-    </div>
-    <section id="esperaRota" class="espera-rota" hidden></section>
-    <section id="esperaDiario" class="espera-diario" hidden></section>
-    <div id="esperaAcoes" class="acoes"></div>
-  </div>
-  <footer id="esperaRodape"></footer>
-</main>
+    <main id="espera" hidden>
+        <div class="espera">
+            <div class="espera-topo">
+                <div id="esperaRotulo" class="rotulo"></div>
+                <h1 id="esperaTitulo" aria-live="polite"></h1>
+                <p id="esperaFrase"></p>
+                <div id="esperaBarra" class="barra" role="progressbar" aria-label="Download dos dados" aria-valuemin="0"
+                    hidden>
+                    <i></i>
+                </div>
+            </div>
+            <section id="esperaRota" class="espera-rota" hidden></section>
+            <section id="esperaDiario" class="espera-diario" hidden></section>
+            <div id="esperaAcoes" class="acoes"></div>
+        </div>
+        <footer id="esperaRodape"></footer>
+    </main>
 
-<main id="selecao" hidden>
-  <div id="barraModo" class="barra-modo" hidden></div>
-  <div class="times">
-    <section class="painel time" aria-labelledby="tNos"><div class="time-cab"><h2 id="tNos">Seu time</h2><div id="bansNos" class="bans"></div></div><div id="ali" class="slots"></div></section>
-    <section class="painel time" aria-labelledby="tEles"><div class="time-cab"><h2 id="tEles">Time inimigo</h2><div id="bansEles" class="bans"></div></div><div id="ini" class="slots"></div></section>
-  </div>
-  <div class="controles">
-    <div id="rotas" class="seg" role="group" aria-label="Sua rota"></div>
-    <span id="notaRota" class="nota"></span>
-    <div class="trio"><label><input type="checkbox" id="usarTrio"> Só meus 3</label><span id="trio"></span></div>
-    <div class="filtros">
-      <button type="button" id="abrirFiltros" class="btn" aria-expanded="false" aria-controls="filtros">Filtros</button>
-      <div id="filtros" class="flutua" hidden>
-        <label><input type="checkbox" id="soMeus"> Só campeões que eu tenho</label>
-        <label><input type="checkbox" id="maestria" checked> Pesar minha maestria</label>
-        <p id="filtrosNota" class="nota"></p>
-      </div>
-    </div>
-  </div>
-  <div id="colunas" class="colunas">
-    <div class="esq">
-      <section id="bansSug" class="painel" hidden></section>
-      <section id="picks" class="painel picks"></section>
-      <section id="alertas" class="painel depois" hidden></section>
-      <section id="dupla" class="painel depois" hidden></section>
-    </div>
-    <section id="plano" class="painel plano" aria-label="Plano do campeão"></section>
-  </div>
-</main>
+    <main id="selecao" hidden>
+        <div id="barraModo" class="barra-modo" hidden></div>
+        <div class="times">
+            <section class="painel time" aria-labelledby="tNos">
+                <div class="time-cab">
+                    <h2 id="tNos">Seu time</h2>
+                    <div id="bansNos" class="bans"></div>
+                </div>
+                <div id="ali" class="slots"></div>
+            </section>
+            <section class="painel time" aria-labelledby="tEles">
+                <div class="time-cab">
+                    <h2 id="tEles">Time inimigo</h2>
+                    <div id="bansEles" class="bans"></div>
+                </div>
+                <div id="ini" class="slots"></div>
+            </section>
+        </div>
+        <div class="controles">
+            <div id="rotas" class="seg" role="group" aria-label="Sua rota"></div>
+            <span id="notaRota" class="nota"></span>
+            <div class="trio">
+                <label><input type="checkbox" id="usarTrio" /> Só meus 3</label><span id="trio"></span>
+            </div>
+            <div class="filtros">
+                <button type="button" id="abrirFiltros" class="btn" aria-expanded="false" aria-controls="filtros">
+                    Filtros
+                </button>
+                <div id="filtros" class="flutua" hidden>
+                    <label><input type="checkbox" id="soMeus" /> Só campeões que eu
+                        tenho</label>
+                    <label><input type="checkbox" id="maestria" checked /> Pesar minha
+                        maestria</label>
+                    <p id="filtrosNota" class="nota"></p>
+                </div>
+            </div>
+        </div>
+        <div id="colunas" class="colunas">
+            <div class="esq">
+                <section id="bansSug" class="painel" hidden></section>
+                <section id="picks" class="painel picks"></section>
+                <section id="alertas" class="painel depois" hidden></section>
+                <section id="dupla" class="painel depois" hidden></section>
+            </div>
+            <section id="plano" class="painel plano" aria-label="Plano do campeão"></section>
+        </div>
+    </main>
 
-<main id="diario" hidden></main>
-<div id="dica" role="tooltip" hidden></div>
+    <main id="diario" hidden></main>
+    <div id="dica" role="tooltip" hidden></div>
 
-<dialog id="dlg" aria-label="Escolher campeão">
-  <div class="dlg-cab"><input id="busca" placeholder="Buscar campeão" autocomplete="off" aria-label="Buscar campeão"><button type="button" class="btn txt" data-fechar>Fechar</button></div>
-  <div class="grade" id="grade"></div>
-</dialog>
+    <dialog id="dlg" aria-label="Escolher campeão">
+        <div class="dlg-cab">
+            <input id="busca" placeholder="Buscar campeão" autocomplete="off" aria-label="Buscar campeão" /><button
+                type="button" class="btn txt" data-fechar>Fechar</button>
+        </div>
+        <div class="grade" id="grade"></div>
+    </dialog>
 
-<dialog id="ajustes" aria-labelledby="tAjustes">
-  <div class="dlg-cab"><h2 id="tAjustes">Ajustes</h2><button type="button" class="btn txt" data-fechar>Fechar</button></div>
-  <label class="linha-ajuste"><input type="checkbox" id="inicio"><span>Iniciar com o Windows<small>Roda sem janela e abre esta tela na hora da partida.</small></span></label>
-  <label class="linha-ajuste"><input type="checkbox" id="abrirNaPartida"><span>Abrir quando a partida for encontrada<small>Desligado, abre só quando a seleção de campeões começa.</small></span></label>
-  <div class="linha-ajuste"><span id="tFlash">Tecla do Flash<small id="flashNota"></small></span><div id="flash" class="seg" role="group" aria-labelledby="tFlash"></div></div>
-  <p id="ajusteErro" class="ruim" role="alert" hidden></p>
-  <div class="linha-ajuste"><span>Dados<small id="dadosDetalhe"></small></span></div>
-  <div class="linha-ajuste"><span>Encerrar programa<small>Fechado, ele não registra partidas. Ao abrir de novo, recupera as últimas 20.</small></span><button type="button" id="encerrar" class="btn">Encerrar</button></div>
-  <p class="nota">Não lê a memória do jogo, não mostra nomes de jogadores e não dá dicas durante a partida.</p>
-  <p class="nota">goofy ahh lul não é endossado pela Riot Games e não reflete as opiniões da Riot Games nem de ninguém envolvido na produção ou gestão de suas propriedades. Riot Games e League of Legends são marcas da Riot Games, Inc.</p>
-</dialog>
-<script type="module" src="/app.js"></script>
+    <dialog id="ajustes" aria-labelledby="tAjustes">
+        <div class="dlg-cab">
+            <h2 id="tAjustes">Ajustes</h2>
+            <button type="button" class="btn txt" data-fechar>Fechar</button>
+        </div>
+        <label class="linha-ajuste"><input type="checkbox" id="inicio" /><span>Iniciar com o Windows<small>Roda sem
+                    janela e abre esta tela na hora da partida.</small></span></label>
+        <label class="linha-ajuste"><input type="checkbox" id="abrirNaPartida" /><span>Abrir quando a partida for
+                encontrada<small>Desligado, abre só quando a seleção de campeões começa.</small></span></label>
+        <div class="linha-ajuste">
+            <span id="tFlash">Tecla do Flash<small id="flashNota"></small></span>
+            <div id="flash" class="seg" role="group" aria-labelledby="tFlash"></div>
+        </div>
+        <p id="ajusteErro" class="ruim" role="alert" hidden></p>
+        <div class="linha-ajuste">
+            <span>Dados<small id="dadosDetalhe"></small></span>
+        </div>
+        <div class="linha-ajuste">
+            <span>Encerrar programa<small>Fechado, ele não registra partidas. Ao abrir de novo, recupera as
+                    últimas 20.</small></span><button type="button" id="encerrar" class="btn">Encerrar</button>
+        </div>
+        <p class="nota">
+            Não lê a memória do jogo, não mostra nomes de jogadores e não dá dicas
+            durante a partida.
+        </p>
+        <p class="nota">
+            goofy ahh lul não é endossado pela Riot Games e não reflete as opiniões
+            da Riot Games nem de ninguém envolvido na produção ou gestão de suas
+            propriedades. Riot Games e League of Legends são marcas da Riot Games,
+            Inc.
+        </p>
+    </dialog>
+    <script type="module" src="/app.js"></script>
 </body>
+
 </html>
