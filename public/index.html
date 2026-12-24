@@ -21,7 +21,7 @@ header{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:12p
 .itens{display:flex;gap:6px 16px;flex-wrap:wrap}.it{display:flex;gap:5px;align-items:center}.it img{width:32px;border-radius:5px}
 ul{margin:0;padding-left:18px}li{margin:4px 0}.aj{display:flex;gap:10px;align-items:center;margin:6px 0}.aviso{background:#3b2f18;border-radius:8px;padding:9px 12px;margin-bottom:12px}
 dialog{background:var(--p);color:var(--t);border:1px solid var(--l);border-radius:12px;width:min(620px,94vw);max-height:80vh;padding:14px}dialog::backdrop{background:#000a}dialog input{width:100%;padding:9px 11px;background:var(--p2);border:1px solid var(--l);border-radius:7px;margin-bottom:10px}
-.gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:6px;overflow:auto;max-height:55vh}.gr button{background:none;border:1px solid transparent;border-radius:7px;padding:5px 2px;font-size:11px}.gr button:hover,.gr button.pr{background:var(--p2);border-color:var(--ac)}.gr img{width:44px;border-radius:5px;display:block;margin:0 auto 3px}
+.gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:6px;overflow:auto;max-height:55vh}.gr button{background:none;border:1px solid transparent;border-radius:7px;padding:5px 2px;font-size:11px}.gr button:disabled{opacity:.45;cursor:default}.gr button:disabled img{filter:grayscale(1)}.gr small{display:block;color:var(--m);font-size:10px}.gr button:not(:disabled):hover,.gr button.pr{background:var(--p2);border-color:var(--ac)}.gr img{width:44px;border-radius:5px;display:block;margin:0 auto 3px}
 .abas{display:flex;gap:4px}.abas button{background:none;border:0;border-bottom:2px solid transparent;padding:5px 10px;color:var(--m)}.abas .sel{color:var(--t);border-color:var(--ac)}
 .kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}.kp b{display:block;font-size:28px;font-weight:600}.kp .ok{color:var(--ac)}.kp small{display:block;color:var(--m)}
 .foco{border-left:3px solid var(--ac);margin-bottom:14px}.foco p{margin:4px 0 0}.cabd{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
@@ -126,11 +126,14 @@ function aba(a){$('diario').hidden=a!='dia';$('selecao').hidden=a=='dia';documen
 setInterval(()=>{if(B&&!$('diario').hidden)abrirDiario()},15000);
 let alvo=null;function abrir(a){alvo=a;$('busca').value='';grade();$('dlg').showModal();$('busca').focus()}
 const norm=s=>s.normalize('NFD').replace(/[^\w]/g,'').toLowerCase();
-function grade(){const q=norm($('busca').value),doTrio=alvo.t!=null,us=new Set(doTrio?trio:[...S.bans,...Object.values(S.ali),...Object.values(S.ini)]),pr=new Set(B.porPosicao?.[doTrio?rota:alvo.p]??[]);
- const l=Object.values(B.champs).filter(c=>!us.has(c.id)&&(!doTrio||pr.has(c.id))&&(!q||norm(c.nome).includes(q)||norm(c.en).includes(q))).sort((a,b)=>(q?norm(b.nome).startsWith(q)-norm(a.nome).startsWith(q):0)||pr.has(b.id)-pr.has(a.id)||a.nome.localeCompare(b.nome));
- $('grade').innerHTML=(alvo.p&&S[alvo.l][alvo.p]?'<button data-g="0"><span class="vazio">×</span>Tirar</button>':'')+l.map((c,i)=>`<button class="${q&&i==0?'pr':''}" data-g="${c.id}">${cara(c.id)}${esc(c.nome)}</button>`).join('')}
+// Todos os campeoes, de A a Z; quem nao pode ser escolhido aparece apagado, com o motivo.
+function grade(){const q=norm($('busca').value),doTrio=alvo.t!=null,daRota=new Set(B.porPosicao?.[rota]??[]),tem=o=>new Set(Object.values(o)),ali=tem(S.ali),ini=tem(S.ini);
+ const nao=c=>doTrio?(trio.includes(c.id)?'já é dos seus 3':daRota.has(c.id)?'':'sem dados na rota'):S.bans.includes(c.id)?'banido':ali.has(c.id)?'no seu time':ini.has(c.id)?'no time inimigo':'';
+ const come=c=>norm(c.nome).startsWith(q)||norm(c.en).startsWith(q),l=Object.values(B.champs).filter(c=>!q||norm(c.nome).includes(q)||norm(c.en).includes(q)).sort((a,b)=>(q?come(b)-come(a):0)||a.nome.localeCompare(b.nome,'pt-BR'));
+ const pri=q&&l.find(c=>!nao(c));
+ $('grade').innerHTML=(alvo.p&&S[alvo.l][alvo.p]?'<button data-g="0"><span class="vazio">×</span>Tirar</button>':'')+l.map(c=>{const m=nao(c);return`<button class="${c===pri?'pr':''}" data-g="${c.id}" ${m?'disabled':''}>${cara(c.id)}${esc(c.nome)}${m?`<small>${m}</small>`:''}</button>`}).join('')||'<p class="m">Nenhum campeão com esse nome.</p>'}
 function escolher(id){if(alvo.t!=null){trio=trio.with(alvo.t,id);manual=false;guardar()}else if(!alvo.p){if(id)S.bans.push(id)}else if(id)S[alvo.l][alvo.p]=id;else delete S[alvo.l][alvo.p];$('dlg').close();mudou()}
-$('busca').oninput=grade;$('busca').onkeydown=e=>{if(e.key=='Enter'){const b=[...$('grade').querySelectorAll('[data-g]')].find(b=>b.dataset.g!='0');if(b)escolher(+b.dataset.g)}};
+$('busca').oninput=grade;$('busca').onkeydown=e=>{if(e.key=='Enter'){const b=[...$('grade').querySelectorAll('[data-g]')].find(b=>b.dataset.g!='0'&&!b.disabled);if(b)escolher(+b.dataset.g)}};
 document.onclick=async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.a)return B&&aba(d.a);if(d.f){filtro=d.f;return verDiario()}if(d.r){if(d.r!=rota){usarRota(d.r);if(vivo){forcada=true;chave='';desenhar();return pulsar()}api('preferencias',{principal:rota}).catch(()=>{});mudou()}return}if(b.id=='coletar'){b.disabled=true;b.textContent='Buscando…';return abrirDiario(true)}
  if(d.g)escolher(+d.g);else if(d.m)abrir({t:+d.m});else if(d.p){if(!vivo)abrir({l:d.l,p:d.p});else if(d.l=='ini'&&d.p!=rota&&S.ini[d.p]){corrigido=S.ini[d.p];fixar();mudou()}}
