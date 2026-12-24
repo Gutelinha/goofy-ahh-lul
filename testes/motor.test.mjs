@@ -117,10 +117,10 @@ test('picks por rota: usa o rival e o parceiro da rota pedida', () => {
     assert.ok(r[0].partes.some(p => p.tipo === 'matchup'), rota);
   }
 });
-test('itens por rota: suporte 4, demais 5; atirador que se limpa', () => {
+test('itens por rota: suporte 4, atirador 6, demais 5; atirador que se limpa', () => {
   const l = [1, 2, 3, 4, 5, 6].flatMap(v => [0, 1].map(k => ({ vez: v, id: v * 10 + k, nome: 'i', play: 900 - k * 500, win: 450 - k * 250 })));
   const n = rota => M.itensDaPartida(l, null, M.lerComp({}, {}, {}, rota), {}).length;
-  assert.equal(n('support'), 4); for (const p of ['top', 'jungle', 'mid', 'adc']) assert.equal(n(p), 5, p);
+  assert.equal(n('support'), 4); assert.equal(n('adc'), 6); for (const p of ['top', 'jungle', 'mid']) assert.equal(n(p), 5, p);
   const champs = { 3: c(3, 'Ashe', { controle: 3 }), 5: c(5, 'Lissandra', { controle: 3 }) };
   const q = [{ vez: 1, id: 1, nome: 'a', play: 900, win: 450 }, { vez: 2, id: 2, nome: 'b', play: 500, win: 250 }, { vez: 2, id: 3, nome: 'c', play: 250, win: 125 }];
   const r = M.itensDaPartida(q, null, M.lerComp({}, { adc: 3, mid: 5 }, champs, 'adc'), { 3: ['limpaSi'] });
@@ -137,7 +137,17 @@ test('botas: a desta comp primeiro, outras com uso real e sua condicao', () => {
   assert.deepEqual(M.opcoesDeBotas([b(3006, 960), b(3008, 40)], M.lerComp({}, {}, {})).map(x => x.id), [3006]); // 4% nao e opcao
   assert.equal(M.opcoesDeBotas([b(9999, 10)], M.lerComp({}, {}, {}))[0].se, null); assert.deepEqual(M.opcoesDeBotas([], M.lerComp({}, {}, {})), []);
 });
-test('itens usados: soma do 2o ao 4o item, com piso de amostra', () => {
+test('itens usados: do 2o item em diante, cada altura pesa igual, com piso de amostra', () => {
   const i = (vez, id, play) => ({ vez, id, nome: 'i' + id, play, win: 0 });
-  assert.deepEqual(M.itensUsados([i(1, 1, 900), i(2, 2, 300), i(3, 2, 100), i(2, 3, 500), i(4, 4, 20)]).map(x => x.id), [3, 2]); assert.deepEqual(M.itensUsados([]), []);
+  assert.deepEqual(M.itensUsados([i(1, 1, 900), i(2, 2, 300), i(3, 2, 100), i(2, 3, 500), i(4, 4, 20)]).map(x => x.id), [2, 3]); assert.deepEqual(M.itensUsados([]), []);
+  // Raro no geral, mas comprado contra este rival: entra.
+  const muitos = [i(2, 2, 9000), i(2, 7, 50)]; assert.deepEqual(M.itensUsados(muitos).map(x => x.id), [2]); assert.deepEqual(M.itensUsados(muitos, 'top', [i(2, 2, 700), i(2, 7, 60)]).map(x => x.id), [2, 7]);
+});
+
+test('itens da partida: nunca junta dois que o jogo limita a um, e fica o que responde a comp', () => {
+  const cat = { 3033: ['cortacura'], 3036: [] }, champs = { 1: c(1, 'Soraka'), 2: c(2, 'Aatrox') };
+  const l = [[1, 10, 900], [2, 3036, 600], [2, 3033, 100], [2, 11, 300]].map(([vez, id, play]) => ({ vez, id, nome: 'i' + id, play, win: play / 2 }));
+  const ids = ini => M.itensDaPartida(l, null, M.lerComp({}, ini, champs), cat).map(x => x.id);
+  assert.deepEqual(ids({}), [10, 3036, 11]);
+  assert.ok(ids({ support: 1, top: 2 }).includes(3033)); assert.ok(!ids({ support: 1, top: 2 }).includes(3036));
 });

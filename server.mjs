@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import * as D from './lib/dados.mjs';
 import * as M from './lib/motor.mjs';
+import { perfilDeItens } from './lib/conselhos.mjs';
 import * as Di from './lib/dicas.mjs';
 import { compararDupla } from './lib/duplas.mjs';
 import * as L from './lib/lcu.mjs';
@@ -103,6 +104,15 @@ async function dupla(est, id, aliados, inimigos, curvas) {
     confrontos: { eu: conf(rota, est.matriz, ids.nos.eu, ids.eles.eu, ve), par: conf(par, op?.matriz, ids.nos.par, ids.eles.par, vp) }, sinergias: { nos: sin(ids.nos), eles: sin(ids.eles) } });
 }
 
+// O que cada inimigo costuma comprar na rota dele, contra o rival mais comum: diz quem junta armadura, vida, critico.
+async function perfilDeles({ posicoes }, inimigos) {
+  const b = E.base, l = await Promise.all(Object.entries(inimigos).filter(([p, i]) => b.champs[i] && posicoes[p]).map(async ([p, i]) => {
+    const outro = Object.keys(posicoes[p]).map(Number).filter(o => o !== i && b.champs[o]).sort((x, y) => posicoes[p][y].play - posicoes[p][x].play)[0];
+    return [i, await D.guia(b, p, i, outro).then(g => perfilDeItens(g.porItem, b.numeros)).catch(() => null)];
+  }));
+  return Object.fromEntries(l.filter(x => x[1]));
+}
+
 async function plano(c) {
   const rota = rotaDe(c), est = dadosDa(rota), aliados = limpar(c.aliados), inimigos = limpar(c.inimigos), id = Number(c.id), b = E.base, daRota = est.posicoes[rota];
   if (!b.champs[id]) throw falha(400, 'Campeão inválido.');
@@ -110,12 +120,12 @@ async function plano(c) {
   const serve = o => b.champs[o] && o !== id && o !== rival;
   let comuns = Object.entries(est.matriz[id] ?? {}).sort((x, y) => y[1].play - x[1].play).map(([o]) => Number(o)).filter(serve).slice(0, 6);
   if (!comuns.length) comuns = Object.keys(daRota).map(Number).filter(serve).sort((x, y) => daRota[y].play - daRota[x].play).slice(0, 3);
-  const [tudo, doRival, ...gerais] = await Promise.all([D.geral(b, rota, id).catch(() => null), rival ? D.guia(b, rota, id, rival).catch(() => null) : null, ...comuns.map(o => D.guia(b, rota, id, o).catch(() => null))]);
+  const [perfil, tudo, doRival, ...gerais] = await Promise.all([perfilDeles(est, inimigos), D.geral(b, rota, id).catch(() => null), rival ? D.guia(b, rota, id, rival).catch(() => null) : null, ...comuns.map(o => D.guia(b, rota, id, o).catch(() => null))]);
   const ok = gerais.filter(Boolean), guias = doRival ? [doRival, ...ok] : ok, soma = (c, n) => M.somar(guias.map(g => g[c]), tudo?.[c], n);
   if (!guias.length) throw falha(502, 'O OP.GG não respondeu agora. Tente de novo.');
-  const m = daRota[id], comp = M.lerComp(aliados, inimigos, b.champs, rota), sup = rota === 'support';
+  const m = daRota[id], comp = { ...M.lerComp(aliados, inimigos, b.champs, rota), perfil }, sup = rota === 'support';
   const paginas = M.recomendarRunas(ok.flatMap(x => x.runas), doRival?.runas, m ? m.win / m.play : 0.5, rota).filter(x => M.perksValidos(x, b.runas));
-  const partida = M.itensDaPartida(ok.flatMap(x => x.porItem), doRival?.porItem, comp, b.itens), botas6 = M.somar(guias.map(g => g.botas), [], 6), bota = M.botasDaPartida(botas6, comp), botasOpcoes = M.opcoesDeBotas(botas6, comp);
+  const partida = M.itensDaPartida(ok.flatMap(x => x.porItem), doRival?.porItem, comp, b.itens, guias.flatMap(x => x.itens)), botas6 = M.somar(guias.map(g => g.botas), [], 6), bota = M.botasDaPartida(botas6, comp), botasOpcoes = M.opcoesDeBotas(botas6, comp);
   const d = rival && est.matriz[id]?.[rival], wrRival = rival && daRota[rival] ? daRota[rival].win / daRota[rival].play : 0.5;
   // A mesma pessoa pode jogar em varias rotas: vale a curva da rota em que esta agora.
   const curvas = {};
@@ -126,9 +136,10 @@ async function plano(c) {
   const fora = new Set([...Object.values(inimigos), ...(Array.isArray(c.bans) ? c.bans : []).map(Number)]);
   const alertas = Di.alertas(comp, { eu: b.champs[id], nomeItem: i => b.nomes[i], nomeFeitico: i => b.feiticos[i].nome });
   const dicas = Di.dicas(comp, { eu: b.champs[id], confronto: d ? { ...d, esperado: (m ? m.win / m.play : 0.5) - wrRival + 0.5 } : null, guia: doRival, selvaInimiga: b.champs[inimigos.jungle], partida, bota, itens: b.itens, componentes: b.componentes, curvas, nomeItem: i => b.nomes[i] });
-  const cenarios = Di.cenarios(comp, { eu: b.champs[id], usados: M.itensUsados(guias.flatMap(x => x.porItem)), partida, itens: b.itens, botas: botasOpcoes, dicas, alertas });
+  const usados = M.itensUsados(ok.flatMap(x => x.porItem), rota, doRival?.porItem), contraRival = M.maisContraRival(ok.flatMap(x => x.porItem), doRival?.porItem, comp), trocas = usados.filter(i => !partida.some(p => p.id === i.id) && !botas6.some(o => o.ids[0] === i.id)).map(i => ({ id: i.id, nome: i.nome, motivos: [contraRival(i.id), ...M.motivosDe(i.id, comp, b.itens)].filter(Boolean).slice(0, 2) }));
+  const cenarios = Di.cenarios(comp, { eu: b.champs[id], usados, partida, itens: b.itens, botas: botasOpcoes, dicas, alertas });
   return { rota, id, rival, runas: paginas.map(x => ({ ...x, ajustes: M.ajustes(x, comp).filter(t => M.perksValidos({ ...x, perks: x.perks.with(t.indice, t.para) }, b.runas)) })),
-    itens: soma('itens', 3), botas: soma('botas', 2), partida, bota, botasOpcoes, recargas, dupla: await dupla(est, id, aliados, inimigos, curvas),
+    itens: soma('itens', 3), botas: soma('botas', 2), partida, bota, botasOpcoes, situacionais: trocas.sort((x, y) => !!y.motivos.length - !!x.motivos.length).slice(0, 8), recargas, dupla: await dupla(est, id, aliados, inimigos, curvas),
     feiticos: Di.feiticosDaPartida(M.somar(guias.map(g => g.feiticos), [], 30), comp), itensSup: sup ? soma('itensSup', 2) : [], iniciais: sup ? [] : M.somar(guias.map(g => g.iniciais), [], 2), ordem: tudo?.ordem ?? null, inicio: tudo?.inicio ?? null,
     dica: doRival?.dica ?? null, dicaEmIngles: !b.lang.startsWith('en') && Di.emIngles(doRival?.dica), alertas, dicas, cenarios, bans: M.sugerirBans(est, id, fora) };
 }
@@ -148,7 +159,7 @@ async function usarFeiticos(c) {
 }
 async function criarConjunto(c) {
   const x = await plano(c), doMapa = new Set(E.base.itensDoMapa);
-  return C.gravar(C.montar(x, E.base.champs[x.id], i => doMapa.has(i)));
+  return C.gravar(C.montar(x, E.base.champs[x.id], i => doMapa.has(i), { rival: E.base.champs[x.rival], receitas: E.base.receitas }));
 }
 
 const posicoes = () => { if (!E.meta) throw falha(503, 'Ainda baixando os dados.'); return E.meta.posicoes; };

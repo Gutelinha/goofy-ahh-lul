@@ -26,9 +26,9 @@ COMO USAR
 - "Aceitar": quando a partida é encontrada, você pode aceitar por aqui. Ele nunca aceita sozinho.
 - "Aplicar runas" cria uma página chamada "Dicas: ..." e não mexe nas suas.
 - "Usar feitiço recomendado", na aba Runas: troca os seus feitiços no cliente. A opção recomendada vem marcada; clique em outra se preferir. Antes do clique, a tela mostra o que vai no D e o que vai no F. O Flash fica na tecla em que você já usa; para escolher a tecla, abra os ajustes.
-- "Criar conjunto de itens", na aba Itens: leva o plano desta partida para a loja do jogo, com o motivo de cada item. É um conjunto só, chamado "Dicas: ...", trocado a cada clique. Os seus ficam como estão, e uma cópia deles é guardada antes em dados/conjuntos (as 5 últimas).
+- "Levar itens para a loja", ao lado de "Aplicar runas": cria a build recomendada contra a comp inimiga na aba Arsenais da loja do jogo, em seções: começo, ordem de compra peça por peça, build completa, itens contra a comp e opções para trocar. Clique antes de a partida começar; se a comp mudar, o botão oferece atualizar. É um conjunto só, chamado "Dicas: ...", trocado a cada clique. Os seus ficam como estão, e uma cópia deles é guardada antes em dados/conjuntos (as 5 últimas).
 - "Runas": as opções de runas, os ajustes pela comp, os feitiços e a ordem das habilidades.
-- "Itens": a build para esta partida e as botas por situação, com quando vale a pena fazer cada uma.
+- "Itens": a build para esta partida, com o motivo de cada item contra o time inimigo ("fura a armadura de Malphite e Ornn"), outros itens que também ajudam e as botas por situação. Só entram itens que jogadores do seu campeão compram de verdade. O atirador recebe seis itens além das botas, por causa da missão da rota de baixo.
 - "Como jogar": como a dupla deles joga, o que fazer, planos do tipo "se isto acontecer, faça aquilo" para ler antes do jogo, dicas e recargas. "Importante" marca o que mais pesa.
 - "Cuidado com": o que cada inimigo faz de perigoso e o que usar contra ele. Logo abaixo, a sua dupla contra a deles. Aparece quando os dois inimigos da rota já foram escolhidos. Nas outras rotas, compara você e o parceiro que mais pesa (a selva, ou o meio para quem joga na selva).
 - "Só meus 3": clique nos retratos para escolher os seus e marque a caixa. Cada rota tem o seu trio.
