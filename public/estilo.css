@@ -223,6 +223,8 @@ details summary { min-height: 28px; font-weight: 600; cursor: pointer; }
 .plano h1 { font-size: 32px; line-height: 1.1; font-weight: 700; letter-spacing: -.02em; }
 .plano-cab p { margin-top: 4px; color: var(--texto2); }
 .acao { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.acao-botoes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.acao-botoes .btn { min-height: 48px; }
 .acao span { font-size: 13px; }
 .acao span:empty { display: none; }
 .abas { display: flex; gap: 24px; margin: 8px 0 16px; border-bottom: 1px solid var(--divisor); }
@@ -435,9 +437,10 @@ label.linha-ajuste { cursor: pointer; }
   .esq { display: contents; }
   .plano { order: 1; }
   .depois { order: 2; }
-  .com-acao { padding-bottom: 104px !important; }
+  .com-acao { padding-bottom: 128px !important; }
   .acao { position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; align-items: center; padding: 12px 24px; border-top: 1px solid var(--divisor); background: var(--fundo); }
-  .acao .btn { width: 100%; max-width: 480px; }
+  .acao-botoes { flex-wrap: nowrap; width: 100%; max-width: 560px; }
+  .acao .btn { flex: 1; padding: 0 12px; line-height: 1.2; }
   .hist, .hist-lado, .hist-lista { display: contents; }
   .recentes { order: 1; } .metas { order: 2; } .partidas { order: 3; } .hist-lista > .btn { order: 4; } .campeoes { order: 5; } .rotas { order: 6; } .hist-lista > .ler { order: 7; }
 }

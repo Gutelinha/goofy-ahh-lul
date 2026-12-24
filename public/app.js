@@ -340,12 +340,12 @@ const podeAgir = () => !(modo === 'rever' && !vivo && EM_JOGO.includes(es?.fase)
 const pagina = () => { const r = plano.runas[op]; return { ...r, perks: r.perks.map((x, i) => trocas[i] ?? x) }; };
 function verPlano() {
   const el = $('plano'), x = plano, temRunas = !!x?.runas.length;
-  const comAcao = temRunas && podeAgir();
+  const comItens = !!x?.partida.length && podeAgir() && !!es?.conectado, comAcao = temRunas && podeAgir() || comItens;
   const abre = !!foco && comPlano();
   el.hidden = !abre; $('selecao').classList.toggle('com-acao', abre && comAcao);
   if (!abre) return;
   const sub = !x ? '' : x.rival ? 'Runas contra ' + nome(x.rival) : 'Runas gerais, ainda sem adversário', feito = temRunas && aplicado?.chave === chavePagina() ? aplicado : null;
-  let h = `${S.ali[rota] ? '' : '<button type="button" class="btn voltar" data-opcoes>‹ Voltar às opções</button>'}<div class="plano-cab">${cara(foco)}<div><h1>${nome(foco)}</h1><p>${sub}</p></div>${comAcao ? `<div class="acao"><button type="button" class="btn pri" data-aplicar ${feito?.indo ? 'disabled' : ''}>${feito?.indo ? 'Aplicando…' : feito?.ok ? 'Runas aplicadas' : 'Aplicar runas'}</button><span role="status" class="${feito && !feito.ok && !feito.indo ? 'ruim' : 'fraco'}">${esc(feito?.txt)}</span></div>` : ''}</div>`;
+  let h = `${S.ali[rota] ? '' : '<button type="button" class="btn voltar" data-opcoes>‹ Voltar às opções</button>'}<div class="plano-cab">${cara(foco)}<div><h1>${nome(foco)}</h1><p>${sub}</p></div>${comAcao ? `<div class="acao"><div class="acao-botoes">${comItens ? botaoItens() : ''}${temRunas ? `<button type="button" class="btn pri" data-aplicar ${feito?.indo ? 'disabled' : ''}>${feito?.indo ? 'Aplicando…' : feito?.ok ? 'Runas aplicadas' : 'Aplicar runas'}</button>` : ''}</div><span role="status" class="${feito && !feito.ok && !feito.indo ? 'ruim' : 'fraco'}">${esc(feito?.txt)}</span>${comItens ? recadoItens() : ''}</div>` : ''}</div>`;
   if (!x) return por(el, h + (planoMsg ? `<p style="margin:20px 0 12px">${esc(planoMsg)}</p><button type="button" class="btn" data-denovo>Tentar de novo</button>` : '<p class="fraco" style="margin-top:20px" role="status">Buscando runas…</p>'));
   const imp = x.dicas.filter(d => d.alta).length, abas = [['runas', 'Runas'], ['itens', 'Itens'], ['jogo', `Como jogar${imp ? ` · ${imp} ${imp > 1 ? 'importantes' : 'importante'}` : ''}`]];
   h += `<div class="abas" role="group" aria-label="Partes do plano">${abas.map(([id, t]) => `<button type="button" data-aba-plano="${id}" aria-pressed="${id === abaPlano}">${t}</button>`).join('')}</div><div class="pilha">${{ runas: abaRunas, itens: abaItens, jogo: abaJogo }[abaPlano](x)}</div>`;
@@ -407,21 +407,23 @@ async function usarFeiticos() {
 function abaItens(x) {
   const linha = (id, n, m, bom) => `<div class="linha">${imgItem(id)}<span><b>${esc(n)}</b><small class="${bom ? 'bom' : ''}">${m}</small></span></div>`;
   const lista = l => l.ids.map((i, k) => `<span>${imgItem(i)}${esc(l.ids_names[k])}</span>`).join('');
-  const itens = x.partida.length ? caixa('Para esta partida, em ordem', x.partida.map(i => linha(i.id, i.nome, i.primeiro ? `primeiro item mais comprado (${pct(i.uso)})` : i.motivos.length ? esc(i.motivos.join('; ')) : 'padrão do campeão', i.motivos.length)).join('')) : '';
+  const itens = x.partida.length ? caixa('Para esta partida, em ordem', x.partida.map(i => linha(i.id, i.nome, maiuscula([i.primeiro ? `primeiro item mais comprado (${pct(i.uso)})` : '', esc(i.motivos.join('; '))].filter(Boolean).join('; ') || `base da build de ${nome(x.id)}`), i.motivos.length)).join('')) : '';
   const botas = x.botasOpcoes.length ? caixa('Botas pela situação', x.botasOpcoes.map(b => `<div class="linha">${imgItem(b.id)}<span><b>${esc(b.nome)}</b>${b.recomendada ? `<small class="${b.motivo ? 'bom' : ''}">${b.motivo ? `recomendada: ${esc(b.motivo)}` : 'recomendada: a mais usada'}</small>` : ''}<small>${b.se ? `Faça esta se ${esc(b.se)}. ` : ''}<span class="num">${pct(b.uso)} usam.</span></small></span></div>`).join('')) : '';
+  const trocas = x.situacionais.filter(i => i.motivos.length).slice(0, 4), outras = trocas.length ? caixa('Também ajudam contra esta comp', trocas.map(i => linha(i.id, i.nome, esc(maiuscula(i.motivos.join('; '))), true)).join('')) : '';
   const comeco = [...x.itensSup.map(l => ['Item de suporte', l]), ...x.iniciais.map(l => ['Itens iniciais', l])];
-  const feito = conjunto?.de === x ? conjunto : null;
-  // Vale tambem no modo manual; so precisa do cliente aberto.
-  const criar = !itens || !podeAgir() || !es?.conectado ? '' : `<div class="caixa cab-acao"><div><h3>Conjunto de itens</h3><p class="${feito && !feito.ok && !feito.indo ? 'ruim' : 'fraco'}" role="status">${esc(feito?.txt ?? 'Leve este plano para a loja do jogo.')}</p></div><button type="button" class="btn" data-conjunto ${feito?.indo ? 'disabled' : ''}>${feito?.indo ? 'Criando…' : feito?.ok ? 'Conjunto criado' : 'Criar conjunto de itens'}</button></div>`;
-  return `${criar}${itens || botas ? `<div class="par">${itens}${botas}</div>` : caixa('Itens', '<p class="fraco">Sem amostra suficiente de itens para este campeão.</p>')}
-    ${comeco.length ? caixa(comeco[0][0] === 'Item de suporte' ? 'Item de suporte mais usado' : 'Itens iniciais mais usados', comeco.map(([, l]) => `<div class="itens">${lista(l)}</div>`).join('')) : ''}
+  return `${itens || botas ? `<div class="par">${itens}${botas}</div>` : caixa('Itens', '<p class="fraco">Sem amostra suficiente de itens para este campeão.</p>')}
+    ${outras}${comeco.length ? caixa(comeco[0][0] === 'Item de suporte' ? 'Item de suporte mais usado' : 'Itens iniciais mais usados', comeco.map(([, l]) => `<div class="itens">${lista(l)}</div>`).join('')) : ''}
     ${recolhido('builds', 'Builds mais usadas no geral', `<div style="margin-top:10px">${x.itens.map(l => `<div class="itens">${lista(l)}<span class="fraco num">${mil(l.play)} jogos</span></div>`).join('')}<div class="itens">${x.botas.map(lista).join('')}</div></div>`, 'caixa')}`;
 }
 
+// Vale tambem no modo manual; so precisa do cliente aberto. Mudou a comp, mudou o plano: o botao oferece atualizar.
+const itensDaqui = () => conjunto?.de === plano ? conjunto : null;
+const botaoItens = () => { const f = itensDaqui(); return `<button type="button" class="btn grande" data-conjunto ${f?.indo ? 'disabled' : ''}>${f?.indo ? 'Enviando…' : f?.ok ? 'Itens na loja' : conjunto?.ok && conjunto.de.id === plano.id ? 'Atualizar itens na loja' : 'Levar itens para a loja'}</button>`; };
+const recadoItens = () => { const f = itensDaqui(); return `<span role="status" class="${f && !f.ok && !f.indo ? 'ruim' : 'fraco'}">${esc(f?.txt)}</span>`; };
 async function criarConjunto() {
   const de = plano; if (conjunto?.indo) return;
-  conjunto = { de, indo: true, txt: 'Lendo seus conjuntos…' }; verPlano();
-  try { const x = await api('conjunto', { ...corpo(), id: de.id }); conjunto = { de, ok: true, txt: `"${x.titulo}" ${x.acao}. No jogo, abra a loja e escolha em Conjuntos de itens. No cliente, fica em Coleção, Itens.` }; }
+  conjunto = { de, indo: true, txt: '' }; verPlano();
+  try { const x = await api('conjunto', { ...corpo(), id: de.id }); conjunto = { de, ok: true, txt: `"${x.titulo}" ${x.acao}. No jogo, abra a loja e a aba Arsenais.` }; }
   catch (e) { conjunto = { de, txt: 'Não deu: ' + e.message }; }
   verPlano();
 }

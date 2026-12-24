@@ -75,10 +75,17 @@ test('conjunto: blocos com o porquê, sem repetido e só com itens do mapa', () 
   const c = montar(PLANO, CAMPEAO, i => i !== 99);
   assert.equal(c.title, 'Dicas: Thresh'); assert.deepEqual(c.associatedChampions, [412]); assert.deepEqual(c.associatedMaps, [11]);
   assert.deepEqual(c.blocks[0].items, [{ id: '1056', count: 1 }, { id: '2003', count: 2 }]);
-  assert.deepEqual(c.blocks.map(b => b.type), ['Começo', 'Primeiro item: o mais comprado', 'Contra esta comp: a cura deles é forte', 'Depois', 'Bota recomendada: muito controle', 'Outra bota: se o dano físico pesar', 'Se Ahri sair na frente']);
+  assert.deepEqual(c.blocks.map(b => b.type), ['Começo', 'Ordem de compra, peça por peça', 'Build completa para esta comp', 'Contra esta comp: a cura deles é forte', 'Bota recomendada: muito controle', 'Outra bota: se o dano físico pesar', 'Se Ahri sair na frente']);
   for (const b of c.blocks) assert.equal(new Set(b.items.map(i => i.id)).size, b.items.length);
   assert.ok(!JSON.stringify(c).includes('99'));
   assert.throws(() => montar({ ...PLANO, iniciais: [], partida: [], botasOpcoes: [], cenarios: [] }, CAMPEAO, () => true), /amostra/);
+});
+
+test('conjunto: ordem de compra com as peças, build completa e título com o rival', () => {
+  const c = montar({ ...PLANO, situacionais: [{ id: 20 }, { id: 99 }] }, CAMPEAO, i => i !== 99, { rival: { nome: 'Karthus' }, receitas: { 10: [1, 2], 3111: [1001, 2], 11: [2, 3] } }), ids = t => c.blocks.find(b => b.type.startsWith(t)).items.map(i => Number(i.id));
+  assert.equal(c.title, 'Dicas: Thresh contra Karthus');
+  assert.deepEqual(ids('Ordem de compra'), [1, 2, 10, 1001, 2, 3111, 2, 3, 11]);
+  assert.deepEqual(ids('Build completa contra Karthus'), [10, 3111, 11, 12]); assert.deepEqual(ids('Opções para trocar'), [20]);
 });
 
 const NOVO = { title: 'Dicas: Thresh', associatedChampions: [412], associatedMaps: [11], blocks: [] };
