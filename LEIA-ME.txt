@@ -1,20 +1,26 @@
 GOOFY AHH LUL
 Ajuda a escolher campeão, runas e itens pela comp dos dois times. Funciona em todas as rotas: topo, selva, meio, atirador e suporte.
 
-COMO ABRIR
-1. Clique com o botão direito no .zip e escolha "Extrair tudo". Não abra de dentro do .zip.
-2. Na pasta extraída, dê dois cliques em "goofy ahh lul" (o ícone verde com dois olhos).
-3. O programa ainda não tem assinatura digital, então o Windows pode avisar que não conhece o editor. Confira se foi seu amigo que mandou e só então autorize. Se o Controle Inteligente de Aplicativos bloquear, não há como liberar só este programa.
-4. O navegador abre sozinho. Na primeira vez, espere cerca de 1 minuto enquanto ele baixa as estatísticas. A sua rota vem primeiro.
-5. Ele fica rodando com um ícone perto do relógio (talvez dentro da setinha ^). Clique nele para abrir a tela; com o botão direito, escolha "Encerrar".
+COMO INSTALAR
+1. Abra o "goofy-ahh-lul-setup" e clique em "Instalar". Ele instala só para o seu usuário e não pede administrador.
+2. O programa ainda não tem assinatura digital, então o Windows pode avisar que não conhece o editor. Confira se foi seu amigo que mandou e só então autorize. Se o Controle Inteligente de Aplicativos bloquear, não há como liberar só este programa.
+3. Depois, abra pelo menu Iniciar ou pelo atalho da área de trabalho (o ícone verde com dois olhos). Na primeira vez, espere cerca de 1 minuto enquanto ele baixa as estatísticas. A sua rota vem primeiro.
+4. Ele fica rodando com um ícone perto do relógio (talvez dentro da setinha ^). Clique nele para abrir a tela; com o botão direito, escolha "Encerrar".
+
+SEM INSTALAR (.zip)
+Clique com o botão direito no .zip, escolha "Extrair tudo" e, na pasta extraída, dê dois cliques em "goofy ahh lul". Não abra de dentro do .zip nem tire o programa da pasta.
+
+COMO REMOVER
+No Windows, abra Configurações > Aplicativos > Aplicativos instalados, ache "goofy ahh lul" e clique em "Desinstalar". Seu diário e suas preferências ficam guardados, a menos que você marque para apagar também. Se você usa o .zip, desmarque "Iniciar com o Windows", encerre o programa e apague a pasta.
 
 PARA ABRIR SOZINHO
-Clique no ícone de ajustes, no canto de cima, e marque "Iniciar com o Windows". Ele liga junto com o computador e abre a tela quando a partida é encontrada ou quando a seleção de campeões começa. Para abrir só na seleção, desmarque "Abrir quando a partida for encontrada". Para desligar, desmarque a caixa. Não mude a pasta de lugar depois; se mudar, desmarque e marque de novo.
+Clique no ícone de ajustes, no canto de cima, e marque "Iniciar com o Windows". Ele liga junto com o computador e abre a tela quando a partida é encontrada ou quando a seleção de campeões começa. Para abrir só na seleção, desmarque "Abrir quando a partida for encontrada". Para desligar, desmarque a caixa. Se você usa o .zip e mudar a pasta de lugar, desmarque e marque de novo.
 Se o navegador não abrir, entre em http://localhost:4747
 
 COMO USAR
 - Tela de espera: aparece sempre que você não está na seleção de campeões. Mostra o estado do cliente, o foco da próxima partida e a última que você jogou. Escolha ali a sua rota principal.
 - Com o cliente do LoL aberto, a tela se preenche sozinha na seleção. Quando a partida começa, ela volta para a espera; "Rever o plano da seleção" abre de novo o que você viu.
+- Antes de você escolher, a tela mostra as três melhores opções e o "Cuidado com". "Ver mais" abre as outras. As runas e os itens aparecem quando você escolhe o campeão no cliente; para espiar antes, clique em uma opção.
 - "Montar comp à mão": monta os dois times sem estar numa seleção. "Limpar" esvazia e "Voltar" fecha.
 - Rota: na seleção, ele usa a rota que o cliente informa. Se você trocou com alguém, ou se a fila não informa rota, clique na sua. Se o adversário de rota estiver errado, clique no certo no time inimigo.
 - "Aceitar": quando a partida é encontrada, você pode aceitar por aqui. Ele nunca aceita sozinho.
@@ -27,16 +33,16 @@ COMO USAR
 - "Cuidado com": o que cada inimigo faz de perigoso e o que usar contra ele. Logo abaixo, a sua dupla contra a deles. Aparece quando os dois inimigos da rota já foram escolhidos. Nas outras rotas, compara você e o parceiro que mais pesa (a selva, ou o meio para quem joga na selva).
 - "Só meus 3": clique nos retratos para escolher os seus e marque a caixa. Cada rota tem o seu trio.
 - "Filtros": só campeões que você tem e pesar a sua maestria.
-- "Diário": mostra suas mortes por jogo depois de cada partida, por rota ou no geral.
+- "Diário": suas últimas partidas com placar, itens, runas e os dois times, mais as metas de mortes, seus campeões e o foco da próxima. A seta de cada partida mostra quando você morreu. Tudo por rota ou no geral, sem nome de ninguém.
 
 ATUALIZAÇÃO
 As estatísticas se atualizam sozinhas a cada patch. O programa em si, não: para trocar de versão:
-1. Na versão antiga, abra os ajustes e clique em "Encerrar" (até a 1.5, o botão é "Encerrar programa", no fim da página).
-2. Extraia o .zip novo e copie a pasta "dados" da antiga para dentro dele, para manter o diário.
-3. Abra a nova e, se você usa "Iniciar com o Windows", marque a caixa de novo.
+- Instalado: abra o instalador novo e clique em "Atualizar". Ele fecha o programa, troca os arquivos e mantém o diário e as preferências.
+- Do .zip para o instalado: na janela do instalador, clique em "Trazer o diário" e escolha a pasta antiga. Se você usa "Iniciar com o Windows", ele já passa a abrir a versão instalada. Depois, pode apagar a pasta antiga.
+- De um .zip para outro: encerre a versão antiga (até a 1.5, o botão é "Encerrar programa", no fim da página), extraia o .zip novo, copie a pasta "dados" da antiga para dentro dele e marque "Iniciar com o Windows" de novo, se usar.
 
 SEUS DADOS
-Seu histórico e suas preferências ficam só no seu PC, na pasta "dados". O programa não pede login nem senha.
+Seu histórico e suas preferências ficam só no seu PC, na pasta "dados" (na versão instalada, em %LOCALAPPDATA%\Programs\goofy ahh lul). O programa não pede login nem senha.
 Pela internet, ele só busca estatísticas e imagens de campeões (OP.GG, Riot Data Dragon e CommunityDragon).
 
 BOM SABER

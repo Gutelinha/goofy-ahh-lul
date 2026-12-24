@@ -32,7 +32,7 @@ static class Lancador {
     try {
       using (var w = new WebClient { Proxy = null }) {
         w.Headers[HttpRequestHeader.ContentType] = "application/json";
-        w.UploadStringAsync(new Uri("http://localhost:" + (Environment.GetEnvironmentVariable("PORTA") ?? "4747") + "/api/encerrar"), "{}");
+        w.UploadStringAsync(new Uri("http://127.0.0.1:" + (Environment.GetEnvironmentVariable("PORTA") ?? "4747") + "/api/encerrar"), "{}");
         if (servidor.WaitForExit(3000)) return;
       }
     } catch (Exception) { }

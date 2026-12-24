@@ -102,3 +102,8 @@ test('cenarios: dano magico pesa; sem item do campeao, vale a bota que ele usa',
   assert.match(f({ usados: [], botas: [bota] }).faca, /Troque a bota por Passos/);
   assert.equal(f({ usados: [], botas: [{ ...bota, recomendada: true }] }), undefined); // ja e a bota recomendada
 });
+test('alertas antes de escolher: valem sem campeao meu e dizem a condicao do item de mago', () => {
+  const ch = { 1: c(1, 'Karthus', { dano: 'kMagic' }), 2: c(2, 'Jinx') }, a = eu => alertas(lerComp({}, { adc: 1 }, ch, 'adc'), { eu, nomeItem: i => 'item' + i, nomeFeitico: i => 'feitico' + i })[0].respostas.map(r => r.txt).join();
+  assert.match(a(null), /item3157 ganha valor se você for de mago/);
+  assert.doesNotMatch(a(ch[2]), /item3157/); assert.match(a(ch[1]), /item3157 ganha valor$/);
+});

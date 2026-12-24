@@ -84,7 +84,9 @@ async function estado(q) {
 async function analise(c) {
   const est = dadosDa(rotaDe(c)), aliados = limpar(c.aliados), inimigos = limpar(c.inimigos), bans = (Array.isArray(c.bans) ? c.bans : []).map(Number);
   const p = await perfil();
-  return { rota: est.rota, picks: M.recomendarPicks(est, { aliados, inimigos, bans }, p, { soMeus: !!c.soMeus, maestria: !!c.maestria }), temPerfil: !!p,
+  // Antes de escolher, os alertas valem para qualquer campeao da rota.
+  const b = E.base, alertas = Di.alertas(M.lerComp(aliados, inimigos, b.champs, est.rota), { eu: null, nomeItem: i => b.nomes[i], nomeFeitico: i => b.feiticos[i].nome });
+  return { rota: est.rota, alertas, picks: M.recomendarPicks(est, { aliados, inimigos, bans }, p, { soMeus: !!c.soMeus, maestria: !!c.maestria }), temPerfil: !!p,
     bansTrio: Array.isArray(c.trio) ? M.bansDoTrio(est, c.trio.map(Number), new Set([...bans, ...Object.values(inimigos), ...Object.values(aliados)])) : [] };
 }
 
@@ -176,7 +178,8 @@ const rotas = {
 
 const VERSAO = JSON.parse(await fs.readFile(path.join(import.meta.dirname, 'package.json'), 'utf8')).version;
 // So estes arquivos saem para a pagina; nenhum caminho e montado a partir da URL.
-const ARQUIVOS = { '/': ['public/index.html', 'text/html'], '/estilo.css': ['public/estilo.css', 'text/css'], '/app.js': ['public/app.js', 'text/javascript'], '/teclas.mjs': ['lib/teclas.mjs', 'text/javascript'], '/logo.svg': ['public/logo.svg', 'image/svg+xml'] };
+const ARQUIVOS = { '/': ['public/index.html', 'text/html'], '/estilo.css': ['public/estilo.css', 'text/css'], '/app.js': ['public/app.js', 'text/javascript'], '/teclas.mjs': ['lib/teclas.mjs', 'text/javascript'], '/logo.svg': ['public/logo.svg', 'image/svg+xml'],
+  '/fontes/titulo.woff2': ['public/fontes/titulo.woff2', 'font/woff2'], '/fontes/texto.woff2': ['public/fontes/texto.woff2', 'font/woff2'] };
 const HOSTS = [`127.0.0.1:${PORTA}`, `localhost:${PORTA}`];
 const servidor = http.createServer(async (q, r) => {
   const sair = (st, corpo, tipo = 'application/json') => { r.writeHead(st, { 'Content-Type': tipo + '; charset=utf-8', 'Cache-Control': 'no-store' }); r.end(tipo === 'application/json' ? JSON.stringify(corpo) : corpo); };
