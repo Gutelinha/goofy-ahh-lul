@@ -331,7 +331,7 @@ function verDupla() {
   $('dupla').hidden = !du; if (!du) return;
   por($('dupla'), `<div class="vs"><span>${caras(du.nos)}</span><b>${v ? `${LADO[v.lado][1]} <span class="num ${LADO[v.lado][0]}">${pct(v.valor)}</span>` : 'Sua dupla contra a deles'}</b><span>${caras(du.eles)}</span></div>
     ${v ? `<div class="placar" aria-hidden="true"><i class="${LADO[v.lado][0]}" style="width:${v.valor * 100}%"></i><i style="flex:1"></i></div>` : ''}
-    <p class="nota" ${v ? '' : 'style="margin-top:8px"'}>${v ? `Estimativa ${rota === 'adc' || rota === 'support' ? '2 contra 2' : 'da dupla'} · ${COMECO[v.comeco]}` : du.nos.includes(null) ? 'Escolha a sua dupla completa para comparar.' : 'Poucos jogos desta dupla para estimar quem leva vantagem.'}</p>`);
+    <p class="nota" ${v ? '' : 'style="margin-top:8px"'}>${v ? `Estimativa ${rota === 'adc' || rota === 'support' ? '2 contra 2' : 'da dupla'} · ${COMECO[v.comeco]}` : du.nos.includes(null) ? 'Escolha a sua dupla completa para comparar.' : 'Poucos jogos desta dupla para estimar quem leva vantagem.'}</p>${du.conclusao ? `<p class="conclusao">${esc(du.conclusao)}</p>` : ''}`);
 }
 
 // ---------- Plano do campeao
@@ -435,6 +435,7 @@ function abaJogo(x) {
   let h = '';
   if (du) {
     const numeros = [...du.linhas.map(l => dado(`${nome(l.a)} contra ${nome(l.b)}`, l)), dado(du.nos.map(nome).join(' + ') + ' juntos', du.juntos.nos), dado(du.eles.map(nome).join(' + ') + ' juntos', du.juntos.eles)].join('');
+    if (du.fases.length) h += caixa(`Como jogar de ${nome(x.id)} nesta rota`, `<dl class="fases">${du.fases.map(f => `<div><dt>${esc(f.quando)}</dt><dd>${esc(f.txt)}</dd></div>`).join('')}</dl>`);
     if (du.jogam.length || du.fazer.length) h += `<div class="par">${du.jogam.length ? caixa('Como eles jogam a rota', topicos(du.jogam)) : ''}${du.fazer.length ? caixa('O que fazer', topicos(du.fazer)) : ''}</div>`;
     if (numeros) h += caixa('A rota em números', numeros);
   }

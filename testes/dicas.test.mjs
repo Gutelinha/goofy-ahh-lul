@@ -43,6 +43,7 @@ test('dicas: build aponta o item e o componente; sem corta-cura, avisa', () => {
 });
 test('dicas: confronto pede amostra; gancho so na rota de baixo; tudo vazio nao quebra', () => {
   const conf = (win, play) => dicas(comp({ support: 5 }), { ...base, confronto: { win, play, esperado: 0.5 } }).map(x => x.txt).join();
+  const so = dicas(comp({ support: 5 }), { ...base, concluido: true, confronto: { win: 3000, play: 5000, esperado: 0.5 } }).map(x => x.txt).join(); assert.match(so, /Confronto bom contra [^(]+\(60,0% em 5\.000 jogos\)\./); assert.doesNotMatch(so, /Procure trocas/);
   assert.match(conf(2000, 5000), /difícil/); assert.match(conf(3000, 5000), /Confronto bom/); assert.doesNotMatch(conf(10, 100), /Confronto/);
   assert.match(conf(1, 2), /atrás das tropas/);
   assert.doesNotMatch(dicas(comp({ support: 5 }, 'top'), base).map(x => x.txt).join(), /tropas/);

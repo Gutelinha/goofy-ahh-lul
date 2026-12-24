@@ -203,6 +203,10 @@ details summary { min-height: 28px; font-weight: 600; cursor: pointer; }
 .resp { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
 .resp span { display: flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px; border-radius: 7px; background: var(--sup3); font-size: 13px; }
 .resp img { width: 18px; height: 18px; border-radius: 4px; }
+.conclusao { margin-top: 8px; }
+.fases { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px 20px; margin: 0; }
+.fases dt { font-weight: 600; }
+.fases dd { margin: 2px 0 0; }
 .vs { display: flex; align-items: center; gap: 10px; }
 .vs > b { flex: 1; min-width: 0; font-weight: 600; }
 .vs > span { display: flex; gap: 2px; }
