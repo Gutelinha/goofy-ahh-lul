@@ -3,12 +3,14 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { compilar, EXE } from './lancador/compilar.mjs';
 
-const AQUI = import.meta.dirname, ENTRA = ['Abrir goofy ahh lul.cmd', 'LEIA-ME.txt', 'package.json', 'server.mjs', 'lib', 'public'];
+const AQUI = import.meta.dirname, ENTRA = ['LEIA-ME.txt', 'package.json', 'server.mjs', 'lib', 'public'];
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lolsup-')), raiz = path.join(tmp, 'goofy ahh lul');
 const destino = path.join(process.argv[2] ?? path.join(os.homedir(), 'Downloads'), 'goofy-ahh-lul.zip');
 try {
   for (const f of ENTRA) fs.cpSync(path.join(AQUI, f), path.join(raiz, f), { recursive: true });
+  compilar(path.join(raiz, EXE));
   fs.mkdirSync(path.join(raiz, 'node'));
   fs.copyFileSync(process.execPath, path.join(raiz, 'node', 'node.exe'));
   const lic = await fetch(`https://raw.githubusercontent.com/nodejs/node/${process.version}/LICENSE`);

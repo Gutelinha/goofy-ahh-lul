@@ -3,27 +3,35 @@ Ajuda a escolher campeão, runas e itens pela comp dos dois times. Funciona em t
 
 COMO ABRIR
 1. Clique com o botão direito no .zip e escolha "Extrair tudo". Não abra de dentro do .zip.
-2. Na pasta extraída, dê dois cliques em "Abrir goofy ahh lul".
-3. Se o Windows avisar que o arquivo veio da internet, confira se foi seu amigo que mandou e só então autorize.
+2. Na pasta extraída, dê dois cliques em "goofy ahh lul" (o ícone verde com dois olhos).
+3. O programa ainda não tem assinatura digital, então o Windows pode avisar que não conhece o editor. Confira se foi seu amigo que mandou e só então autorize. Se o Controle Inteligente de Aplicativos bloquear, não há como liberar só este programa.
 4. O navegador abre sozinho. Na primeira vez, espere cerca de 1 minuto enquanto ele baixa as estatísticas. A sua rota vem primeiro.
-5. Deixe a janela preta aberta enquanto joga. Para encerrar, feche essa janela.
+5. Ele fica rodando com um ícone perto do relógio (talvez dentro da setinha ^). Clique nele para abrir a tela; com o botão direito, escolha "Encerrar".
 
 PARA ABRIR SOZINHO
-Marque "Iniciar com o Windows" no fim da página. Ele passa a rodar sem janela preta e abre a tela quando a seleção de campeões começa. Para desligar, desmarque a caixa. Não mude a pasta de lugar depois; se mudar, desmarque e marque de novo.
+Clique no ícone de ajustes, no canto de cima, e marque "Iniciar com o Windows". Ele liga junto com o computador e abre a tela quando a partida é encontrada ou quando a seleção de campeões começa. Para abrir só na seleção, desmarque "Abrir quando a partida for encontrada". Para desligar, desmarque a caixa. Não mude a pasta de lugar depois; se mudar, desmarque e marque de novo.
 Se o navegador não abrir, entre em http://localhost:4747
 
 COMO USAR
-- Rota: na seleção, ele usa a rota que o cliente informa. Se você trocou com alguém, ou se a fila não informa rota, clique na sua em "Sua rota". Fora da seleção, a rota clicada fica como a sua principal.
-- Com o cliente do LoL aberto, a tela se preenche sozinha na seleção de campeões. Também dá para montar as comps à mão.
-- "Aplicar runas no cliente" cria uma página chamada "Dicas: ..." e não mexe nas suas.
-- "Feitiços" e "Dicas para esta partida": o que levar e como jogar contra a comp inimiga. A borda amarela marca o mais importante.
-- "Rota de baixo: 2 contra 2": compara a sua dupla com a deles, diz como eles jogam e o que fazer. Aparece quando os dois inimigos da rota já foram escolhidos. Nas outras rotas, compara você e o parceiro que mais pesa (a selva, ou o meio para quem joga na selva).
-- "Meus 3 campeões": clique nos retratos para escolher os seus e marque a caixa. Cada rota tem o seu trio.
+- Tela de espera: aparece sempre que você não está na seleção de campeões. Mostra o estado do cliente, o foco da próxima partida e a última que você jogou. Escolha ali a sua rota principal.
+- Com o cliente do LoL aberto, a tela se preenche sozinha na seleção. Quando a partida começa, ela volta para a espera; "Rever o plano da seleção" abre de novo o que você viu.
+- "Montar comp à mão": monta os dois times sem estar numa seleção. "Limpar" esvazia e "Voltar" fecha.
+- Rota: na seleção, ele usa a rota que o cliente informa. Se você trocou com alguém, ou se a fila não informa rota, clique na sua. Se o adversário de rota estiver errado, clique no certo no time inimigo.
+- "Aceitar": quando a partida é encontrada, você pode aceitar por aqui. Ele nunca aceita sozinho.
+- "Aplicar runas" cria uma página chamada "Dicas: ..." e não mexe nas suas.
+- "Usar feitiço recomendado", na aba Runas: troca os seus feitiços no cliente. A opção recomendada vem marcada; clique em outra se preferir. Antes do clique, a tela mostra o que vai no D e o que vai no F. O Flash fica na tecla em que você já usa; para escolher a tecla, abra os ajustes.
+- "Criar conjunto de itens", na aba Itens: leva o plano desta partida para a loja do jogo, com o motivo de cada item. É um conjunto só, chamado "Dicas: ...", trocado a cada clique. Os seus ficam como estão, e uma cópia deles é guardada antes em dados/conjuntos (as 5 últimas).
+- "Runas": as opções de runas, os ajustes pela comp, os feitiços e a ordem das habilidades.
+- "Itens": a build para esta partida e as botas por situação, com quando vale a pena fazer cada uma.
+- "Como jogar": como a dupla deles joga, o que fazer, planos do tipo "se isto acontecer, faça aquilo" para ler antes do jogo, dicas e recargas. "Importante" marca o que mais pesa.
+- "Cuidado com": o que cada inimigo faz de perigoso e o que usar contra ele. Logo abaixo, a sua dupla contra a deles. Aparece quando os dois inimigos da rota já foram escolhidos. Nas outras rotas, compara você e o parceiro que mais pesa (a selva, ou o meio para quem joga na selva).
+- "Só meus 3": clique nos retratos para escolher os seus e marque a caixa. Cada rota tem o seu trio.
+- "Filtros": só campeões que você tem e pesar a sua maestria.
 - "Diário": mostra suas mortes por jogo depois de cada partida, por rota ou no geral.
 
 ATUALIZAÇÃO
 As estatísticas se atualizam sozinhas a cada patch. O programa em si, não: para trocar de versão:
-1. Na versão antiga, clique em "Encerrar programa".
+1. Na versão antiga, abra os ajustes e clique em "Encerrar" (até a 1.5, o botão é "Encerrar programa", no fim da página).
 2. Extraia o .zip novo e copie a pasta "dados" da antiga para dentro dele, para manter o diário.
 3. Abra a nova e, se você usa "Iniciar com o Windows", marque a caixa de novo.
 
@@ -33,7 +41,8 @@ Pela internet, ele só busca estatísticas e imagens de campeões (OP.GG, Riot D
 
 BOM SABER
 - As taxas de vitória são de partidas Esmeralda ou superior.
-- As notas de comp e maestria são estimativas, não estatística. As dicas de luta são regras gerais; as de confronto e de ritmo usam números do OP.GG.
+- As notas de comp e maestria são estimativas, não estatística. As dicas de luta, as situações das botas e os planos "se acontecer" são regras do programa sobre a comp; as dicas de confronto e de ritmo usam números do OP.GG.
+- No cliente do LoL, o programa só muda quatro coisas: a página de runas, os seus feitiços, o conjunto de itens e o aceite da partida. Cada uma só acontece quando você clica no botão.
 - O programa não lê a memória do jogo, não mostra nomes de jogadores e não dá dicas durante a partida.
 - A conexão com o cliente do LoL não tem suporte oficial da Riot e pode parar de funcionar em alguma atualização. O uso é por sua conta.
 

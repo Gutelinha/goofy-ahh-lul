@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { feiticosDaPartida, dicas, curva, alertas } from '../lib/dicas.mjs';
+import { feiticosDaPartida, dicas, curva, alertas, cenarios } from '../lib/dicas.mjs';
 import { lerComp } from '../lib/motor.mjs';
 
 const c = (id, chave, x = {}) => ({ id, chave, nome: chave, tags: [], dano: 'kPhysical', poder: 1, resistencia: 1, controle: 1, mobilidade: 1, ...x });
@@ -19,6 +19,18 @@ test('feiticos: Exhaust entra pela comp, so se jogadores do campeao usam', () =>
 });
 test('feiticos: selva nunca troca Smite nem Flash', () => {
   assert.equal(feiticosDaPartida([par([4, 11], 90), par([4, 14], 40), par([3, 11], 40)], comp({ mid: 2, adc: 3, support: 4 }, 'jungle')).trocas.length, 0);
+});
+test('feiticos: opções vêm em pares, a recomendada na frente; na selva todas têm Smite', () => {
+  const alta = feiticosDaPartida([par([4, 7], 700), par([3, 4], 300)], comp({ mid: 2, adc: 3 })).opcoes, baixa = feiticosDaPartida([par([4, 7], 900), par([3, 4], 100)], comp({ mid: 2 })).opcoes;
+  assert.deepEqual(alta.map(o => [o.ids, o.recomendada]), [[[4, 3], true], [[4, 7], false]]);
+  assert.deepEqual(baixa.map(o => [o.ids, o.recomendada]), [[[4, 7], true], [[4, 3], false]]);
+  const selva = p => feiticosDaPartida(p, comp({ mid: 2 }, 'jungle')).opcoes;
+  assert.deepEqual(selva([par([4, 11], 90), par([4, 14], 40)]).map(o => o.ids), [[4, 11]]); assert.deepEqual(selva([par([4, 14], 40)]), []);
+});
+test('feiticos: a comp pede, mas pouca gente leva: vira opção, não a recomendada', () => {
+  const r = feiticosDaPartida([par([4, 21], 900), par([4, 6], 100)], comp({ top: 4, jungle: 5, mid: 6 }, 'adc'));
+  assert.equal(r.trocas[0].para, 6); assert.equal(r.trocas[0].alta, true);
+  assert.deepEqual(r.opcoes.map(o => [o.ids, o.recomendada]), [[[4, 21], true], [[4, 6], false]]);
 });
 test('feiticos: atirador ganha Cleanse contra controle que ela tira', () => {
   const r = feiticosDaPartida([par([4, 7], 60), par([1, 4], 40)], comp({ mid: 7, adc: 8 }, 'adc'));
@@ -50,4 +62,43 @@ test('alertas: ameaca com a resposta certa para cada rota', () => {
   assert.match(a({ mid: 3 }, 'adc')[0].respostas[0].txt, /item3140/); assert.equal(a({ mid: 3 }, 'support')[0].respostas.length, 0);
   assert.equal(a({ support: 5 }, 'support')[0].respostas[0].item, 3222);
   assert.deepEqual(a({ top: 4 }, 'support'), []); assert.deepEqual(a({}, 'mid'), []);
+});
+
+test('feiticos: Fantasma pede inimigos sem mobilidade, uso real e o Flash no lugar', () => {
+  const lentos = { top: 1, mid: 7, adc: 8 }, pares = (a, b) => [par([4, 21], a), par([4, 6], b)];
+  const r = feiticosDaPartida(pares(80, 20), comp(lentos, 'adc'));
+  assert.deepEqual([r.trocas[0].de, r.trocas[0].para], [21, 6]); assert.match(r.trocas[0].txt, /pouca mobilidade/);
+  assert.equal(feiticosDaPartida(pares(97, 3), comp(lentos, 'adc')).trocas.length, 0); // abaixo do piso de 4%
+  assert.equal(feiticosDaPartida([par([4, 21], 80), par([6, 7], 20)], comp(lentos, 'adc')).trocas.length, 0); // eles trocam o Flash, nao a Barreira
+  assert.ok(!feiticosDaPartida(pares(80, 20), comp({ top: 1, mid: 2, adc: 3 }, 'adc')).trocas.some(t => t.para === 6)); // eles tem mobilidade
+  assert.ok(!feiticosDaPartida(pares(80, 20), comp({ mid: 7 }, 'adc')).trocas.length); // comp ainda incompleta
+  assert.equal(feiticosDaPartida(pares(80, 20), comp(lentos)).trocas.filter(t => t.para === 6).length, 0); // suporte fica de fora
+  assert.equal(feiticosDaPartida([par([4, 11], 80), par([6, 11], 20)], comp(lentos, 'jungle')).trocas.length, 0);
+  assert.equal(feiticosDaPartida([par([4, 6], 9)], comp(lentos, 'adc')).notas[0].id, 6);
+});
+
+const cat = { 50: ['armadura'], 51: ['mr'], 52: ['armadura'], 53: ['penetracao'], 54: ['cortacura'] }, usado = (id, nome) => ({ id, nome, uso: 0.1, play: 100 });
+const usados = [usado(50, 'Armadura A'), usado(51, 'Capa M'), usado(52, 'Armadura B'), usado(53, 'Fura F')];
+const cena = (ini, x = {}, rota = 'support') => cenarios(comp(ini, rota), { eu: champs[1], usados, partida: [], itens: cat, botas: [], dicas: [], alertas: [], ...x });
+test('cenarios: planos so com inimigos, de 2 a 4, citando item que existe', () => {
+  assert.deepEqual(cena({}), []);
+  const r = cena({ mid: 2, support: 4, adc: 8, top: 7, jungle: 3 });
+  assert.equal(r.length, 4); assert.match(r[0].se, /^(Zed|Samira) sair na frente$/); assert.match(r[0].faca, /Inclua Armadura A\./);
+  for (const rota of ['top', 'jungle', 'mid', 'adc', 'support']) for (const ini of [{ mid: 2 }, { support: 4 }, { top: 1 }]) { const n = cena(ini, {}, rota).length; assert.ok(n === 0 || n >= 2 && n <= 4, rota); }
+  const nomes = cena({ mid: 2, support: 4, adc: 8 }).map(x => x.faca).join(' ').match(/(Inclua|Antecipe) [^.]+/g);
+  assert.ok(nomes.every(n => usados.some(u => n.endsWith(u.nome))));
+});
+test('cenarios: nao repete item das dicas nem o primeiro da build; o que ja esta na build e antecipado', () => {
+  const zed = x => cena({ mid: 2, adc: 8 }, x)[0].faca;
+  assert.match(zed({ dicas: [{ txt: 'Compre Armadura A cedo.' }] }), /Inclua Armadura B/);
+  assert.match(zed({ partida: [{ id: 50 }, { id: 52 }] }), /Antecipe Armadura B/);
+  assert.doesNotMatch(zed({ usados: [] }), /Inclua|Antecipe/);
+});
+test('cenarios: dano magico pesa; sem item do campeao, vale a bota que ele usa', () => {
+  const ch = { 1: c(1, 'Zed', { tags: ['Assassin'], poder: 3 }), 2: c(2, 'Syndra', { dano: 'kMagic', poder: 3 }), 3: c(3, 'Lux', { dano: 'kMagic', poder: 3 }) }, cp = lerComp({}, { mid: 1, top: 2, support: 3 }, ch, 'adc');
+  const f = x => cenarios(cp, { eu: ch[1], usados, partida: [], itens: cat, botas: [], ...x }).find(s => /mágico/.test(s.se));
+  assert.match(f({}).se, /Syndra e Lux/); assert.match(f({}).faca, /Inclua Capa M/);
+  const bota = { id: 3111, nome: 'Passos', recomendada: false };
+  assert.match(f({ usados: [], botas: [bota] }).faca, /Troque a bota por Passos/);
+  assert.equal(f({ usados: [], botas: [{ ...bota, recomendada: true }] }), undefined); // ja e a bota recomendada
 });

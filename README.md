@@ -4,8 +4,10 @@ Ajuda a escolher campeão, runas e itens no League of Legends pela comp dos dois
 
 - Mostra pontos de alerta: o que cada inimigo vai fazer e o que usar contra ele (Exhaust, Cleanse, itens).
 - Compara a sua dupla com a deles na rota de baixo (e rota + selva nas outras): como eles jogam e o que fazer.
-- Preenche a tela sozinho na seleção de campeões, pela rota que o cliente informa.
+- Sugere botas por situação e planos para ler antes do jogo ("se o Zed sair na frente, ...").
+- Preenche a tela sozinho na seleção de campeões, pela rota que o cliente informa. Fora dela, mostra uma tela de espera simples.
 - Aplica as runas no cliente com um clique, sem mexer nas suas páginas.
+- Com um clique, também troca os seus feitiços pelos recomendados (o Flash fica na tecla que você usa), cria na loja do jogo um conjunto de itens para aquela comp e aceita a partida encontrada. Nada disso acontece sozinho.
 - Guarda um diário de mortes por partida, só no seu PC.
 
 ## Baixar
@@ -13,7 +15,7 @@ Ajuda a escolher campeão, runas e itens no League of Legends pela comp dos dois
 **[Baixar para Windows](https://github.com/Gutelinha/goofy-ahh-lul/releases/latest/download/goofy-ahh-lul.zip)** (não precisa instalar nada)
 
 1. Clique com o botão direito no .zip e escolha "Extrair tudo".
-2. Dê dois cliques em `Abrir goofy ahh lul.cmd`. O Windows pode avisar que o arquivo veio da internet.
+2. Dê dois cliques em `goofy ahh lul.exe`. Ele ainda não tem assinatura digital, então o Windows pode avisar que não conhece o editor. Com o Controle Inteligente de Aplicativos ligado, pode ser bloqueado.
 3. Na primeira vez, espere cerca de 1 minuto enquanto ele baixa as estatísticas.
 
 ## Rodar pelo código
@@ -21,6 +23,8 @@ Ajuda a escolher campeão, runas e itens no League of Legends pela comp dos dois
 No Windows, com o [Node.js](https://nodejs.org) 24, dê dois cliques em `Abrir goofy ahh lul.cmd`. Não há dependências para instalar.
 
 - Testes: `npm test`
+- Programa com ícone: `npm run exe` (usa o compilador C# do Windows; o código está em `lancador/`)
+- Logo: `node lancador/logo.mjs`
 - Zip para quem não tem Node: `node empacotar.mjs` (gera `goofy-ahh-lul.zip` em Downloads)
 - Uso e limites: [LEIA-ME.txt](LEIA-ME.txt)
 
